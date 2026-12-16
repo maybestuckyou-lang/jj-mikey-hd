@@ -507,7 +507,7 @@ EXPR = {
     "hurt":    ((0.4, 1.2), 0.8, (0.6, 0), 0.6, (1.5, 1.2, 0.3), (0.0, 18), 0),
     "sad":     ((1.0, 1.0), 1.05, (0.3, -18), 0.15, (0.75, 1.0, 0.0), (0.028, -20), 0),
     "determined": ((1.0, 1.0), 0.95, (0.32, 14), 0.12, (0.7, 1.6, 0.0), (-0.008, 16), 0),
-    "joy":     ((1.1, 1.0), 1.0, (0.0, 0), 0.26, (1.35, 2.6, 0.0), (0.03, -8), 0),   # smiling eyes from below (cheeks up), wide open grin
+    "joy":     ((1.12, 1.05), 1.05, (0.0, 0), 0.1, (2.1, 2.4, 0.0), (0.045, 0), 0),   # wide open eyes, raised level brows, big open grin
 }
 def face(c, kind, f):
     if MOCK: return
@@ -798,8 +798,8 @@ for f in range(621, 651):
     Pz(JJ, f, jp, lerp(JJ_AXE_YAW, yaw_to(JJ_CHOP, (-0.6, -5.2), 0), ease((f-626)/10)), rarm=(lerp(30, 150, ease((f-640)/5)), lerp(25, -25, ease((f-640)/5))), larm=(lerp(20, 150, ease((f-640)/5)), lerp(25, -25, ease((f-640)/5))),
        relb=20, lelb=20, head=(-15, 0, 0))
 face(JJ, "shock", 622); face(JJ, "happy", 640); look(JJ, 622, -0.6, 0); look(JJ, 640, 0, 0)
-hold(MK, 621, 650, (1.05, -1.0, 0), -20, rarm=(30, 30), larm=(30, 30), relb=40, lelb=40, head=(-25, 0, 0))
-face(MK, "shock", 622); look(MK, 622, -0.6, 0); face(MK, "joy", 640)
+hold(MK, 621, 650, (-1.05, -1.0, 0), 20, rarm=(30, 30), larm=(30, 30), relb=40, lelb=40, head=(-25, 0, 0))   # v2: left side so he never hides JJ walking over from the trunk
+face(MK, "shock", 622); look(MK, 622, -0.6, 0); face(MK, "joy", 640); look(MK, 640, 0, 0)
 hold(MK, 651, 680, (0.85, -0.35, 0), yaw_to((0.85, -0.35), (-0.35, -2.45), -20), rarm=(20, 10), larm=(20, 10), relb=60, lelb=60, head=(-10, 25, 0))
 shot("4b_tree_pop", 621, 650, PK([(621, (-0.6, -6.2, 2.3), (0, 0.2, 2.2)), (650, (-0.5, -5.4, 2.0), (0, -0.2, 1.6))]), lens=28)
 sparkle(641, (JJ_CHOP[0]-0.2, JJ_CHOP[1]-0.4, 1.3), n=10)
@@ -977,7 +977,7 @@ for f in range(1471, 1585):
         lj = 25*ease((f-1533)/6) - 25*ease((f-1566)/6); nod = 8*math.sin((f-1531)*0.9) if 1540 <= f <= 1566 else 0
         Pz(JJ, f, (J1[0], -0.9, 0), yaw_to((J1[0], -0.9), (0.4, -5.0), 10), rarm=(5, 3), larm=(5, 3), relb=20, lelb=20, head=(nod - 4, lj, 0), lean=-4)
         Pz(MK, f, (M1[0], -0.9, 0), yaw_to((M1[0], -0.9), (0.4, -5.0), -10), rarm=(5, 3), larm=(5, 3), relb=20, lelb=20, head=(nod*0.8 - 4, -lj, 0), lean=-4)
-face(JJ, "happy", 1471); face(MK, "joy", 1471); face(MK, "happy", 1531); look(JJ, 1471, 0, 0); look(MK, 1471, 0, 0)
+face(JJ, "joy", 1471); face(MK, "joy", 1471); face(JJ, "happy", 1531); face(MK, "happy", 1531); look(JJ, 1471, 0, 0); look(MK, 1471, 0, 0)
 look(JJ, 1531, 0, -0.8); look(MK, 1531, 0, 0.8); look(JJ, 1563, 0, 0); look(MK, 1563, 0, 0)
 blinks(JJ, 1471, 1584, seed=23); blinks(MK, 1471, 1584, seed=24)
 # v2: both level-up bursts (1472 at the boat, 1474 at Mikey's head) removed - the boat burst sat right in front of this low camera as a glowing blob
@@ -1023,7 +1023,7 @@ for f in range(1585, 1952):
 face(JJ, "happy", 1585); face(MK, "happy", 1585); look(JJ, 1585, 0, 0); look(MK, 1585, 0, 0)
 blinks(JJ, 1585, 1790, seed=31); blinks(MK, 1585, 1940, seed=32)
 face(JJ, "shock", 1800); face(JJ, "happy", 1816); look(JJ, 1791, 0, 0.5); look(JJ, 1800, 0, 0)
-face(MK, "joy", 1841)
+face(MK, "joy", 1841); face(JJ, "joy", 1841)
 def boat_orbit(f):
     t = (f-1585)/95; a = R(lerp(-60, 60, t)); by = boat_y(f)
     return ((9.5*math.sin(a), by - 9.5*math.cos(a) + 1.5, 4.2), (0, by + 0.3, 0.0))
@@ -1061,7 +1061,7 @@ for c, p, fs in ((JJ, JL, 1981), (MK, ML, 1988)):
     SU = dict(rarm=(150, -12), larm=(150, -12), relb=35, lelb=35)
     Pz(c, 2071, p, y, **SU, squash=0.92); Pz(c, 2074, p, y, **SU, squash=1.04); Pz(c, 2078, p, y, **SU)
     Pz(c, 2160, p, y, **SU)
-face(JJ, "happy", 1953); face(MK, "joy", 1953); look(JJ, 1953, 0, 0); look(MK, 1953, 0, 0)
+face(JJ, "joy", 1953); face(MK, "joy", 1953); look(JJ, 1953, 0, 0); look(MK, 1953, 0, 0)
 for c in (JJ, MK):
     face(c, "neutral", 2042); look(c, 2041, 0, -0.8); look(c, 2053, 0, 0.8); look(c, 2066, 0, 0)
     face(c, "shock", 2071); look(c, 2071, 0, 0)
