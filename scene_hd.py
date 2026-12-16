@@ -209,11 +209,11 @@ EXPR = {
     #          eye scale(v,h) pupil  upperlid(x,slant) lowerlid  lip(scale v, w, y-off)  brow(dz, slant)  tears
     "neutral": ((1.0, 1.0), 1.0, (0.0, 0), 0.0, (1.0, 1.0, 0.0), (0.0, 0), 0),
     "happy":   ((1.0, 1.0), 1.0, (0.0, 0), 0.6, (0.8, 1.9, 0.0), (0.020, -8), 0),
-    "shock":   ((1.5, 1.15), 0.45, (-0.6, 0), 0.0, (3.0, 1.3, 0.6), (0.045, 0), 0),
+    "shock":   ((1.25, 1.1), 0.5, (-0.5, 0), 0.0, (1.8, 1.1, 0.3), (0.035, 0), 0),
     "angry":   ((1.0, 1.0), 0.9, (0.45, 22), 0.2, (0.7, 1.4, 0.0), (-0.015, 24), 0),
     "smug":    ((1.0, 1.0), 1.0, (0.55, -6), 0.25, (0.7, 1.6, 0.0), (0.010, -14), 0),
-    "cry":     ((1.0, 1.0), 1.1, (0.35, -20), 0.3, (2.2, 1.6, 0.4), (0.025, -22), 1),
-    "hurt":    ((0.4, 1.2), 0.8, (0.6, 0), 0.6, (2.0, 1.2, 0.4), (0.0, 18), 0),
+    "cry":     ((1.0, 1.0), 1.1, (0.35, -20), 0.3, (1.6, 1.4, 0.3), (0.025, -22), 1),
+    "hurt":    ((0.4, 1.2), 0.8, (0.6, 0), 0.6, (1.5, 1.2, 0.3), (0.0, 18), 0),
 }
 def face(c, kind, f):
     es, pup, ul, ll, lip, brow, tears = EXPR[kind]
@@ -224,7 +224,7 @@ def face(c, kind, f):
         pkey(P[f"{s}_Upper_Eyelid"], f, loc=(ul[0], 0, 0), rot=(0, R(sg*ul[1]), 0))
         pkey(P[f"{s}_Lower_Eyelid"], f, loc=(ll, 0, 0))
         b = c.brow[s]; br = c.brow_rest[s]
-        key(b, f, loc=(br.x, br.y, br.z + brow[0]), rot=(0, R(sg*brow[1]), 0))
+        key(b, f, loc=(br.x, br.y, br.z + brow[0] + 0.061*c.eye_h*(es[0]-1)/2), rot=(0, R(sg*brow[1]), 0))
         t = c.tear[s]
         key(t, f, scale=(1, 1, 1.0 if tears else 0.001))
     pkey(P["Pupils_Position"], f, scale=(pup, 1, pup))
@@ -433,7 +433,7 @@ try: sc.view_settings.look = "AgX - Medium High Contrast"
 except Exception:
     try: sc.view_settings.look = "Medium High Contrast"
     except Exception: pass
-sc.view_settings.exposure = 0.2
+sc.view_settings.exposure = 0.0 if ENGINE == 'EEVEE' else -0.9
 if ENGINE == "EEVEE":
     r.engine = "BLENDER_EEVEE"
     e = sc.eevee; e.taa_render_samples = SAMPLES
