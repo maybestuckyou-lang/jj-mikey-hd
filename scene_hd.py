@@ -213,7 +213,7 @@ def pose(c, f, loc, yaw, rarm=(0, 0), larm=(0, 0), relb=0, lelb=0, rleg=0, lleg=
 EXPR = {
     #          eye scale(v,h) pupil  upperlid(x,slant) lowerlid  lip(scale v, w, y-off)  brow(dz, slant)  tears
     "neutral": ((1.0, 1.0), 1.0, (0.0, 0), 0.0, (1.0, 1.0, 0.0), (0.0, 0), 0),
-    "happy":   ((1.0, 1.0), 1.0, (0.15, 0), 0.45, (0.9, 2.0, 0.0), (0.022, -8), 0),
+    "happy":   ((1.0, 1.0), 1.0, (0.28, 0), 0.26, (0.9, 2.0, 0.0), (0.022, -8), 0),
     "shock":   ((1.25, 1.1), 0.5, (-0.5, 0), 0.0, (1.8, 1.1, 0.3), (0.035, 0), 0),
     "angry":   ((1.0, 1.0), 0.9, (0.45, 22), 0.2, (0.7, 1.4, 0.0), (-0.015, 24), 0),
     "smug":    ((1.0, 1.0), 1.0, (0.55, -6), 0.25, (0.7, 1.6, 0.0), (0.010, -14), 0),
@@ -308,14 +308,17 @@ for f in range(1, 111):
         run_pose(MK, f, (x, 0.5, 0), -90, period=10, amp=50, lean=16)
     elif f <= 92:
         t = ease((f-84)/3)
-        pose(MK, f, (x, 0.5, 0), -90, rarm=(lerp(20, 95, t), 5), larm=(lerp(20, 95, t), 5), relb=lerp(40, 15, t), lelb=lerp(40, 15, t),
-             rleg=10, lleg=-10, rknee=15, lknee=15, head=(10, -12, 0), lean=lerp(16, 4, t), squash=0.94 if f in (84, 85) else 1.0)
+        yw = lerp(-90, -35, ease((f-83)/3))
+        pose(MK, f, (x, 0.5, 0), yw, rarm=(lerp(20, 80, t), 5), larm=(lerp(20, 80, t), 5), relb=lerp(40, 25, t), lelb=lerp(40, 25, t),
+             rleg=10, lleg=-10, rknee=15, lknee=15, head=(4, 8, 0), lean=lerp(16, 4, t), squash=0.94 if f in (84, 85) else 1.0)
     else:
         yaw = lerp(-90, 90, ease(min(1, (f-92)/4)))
         run_pose(MK, f, (x, 0.5, 0), yaw, period=8, amp=55, lean=18, arms=((95, 5), (-40, 8), 80, 60))
 face(MK, "happy", 1); face(MK, "smug", 86); face(MK, "happy", 95); blinks(MK, 60, 110, seed=7); look(MK, 84, 0.4, 0)
 for f in range(84, 166):
-    if f <= 92: p = (0.62, 0.5, 1.0)
+    if f <= 92:
+        hp = (1.2 - 0.33, 0.5 - 0.47, 0.98); t = ease((f-84)/3)
+        p = (lerp(0.5, hp[0], t), lerp(0.5, hp[1], t), lerp(1.12, hp[2], t))
     else: p = (mk_x(f)+0.38, 0.5, 1.05 + 0.04*math.sin(f/3))
     key(DIA, f, loc=p, rot=(0, 0, f*0.2))
 for f in range(61, 111):
@@ -340,12 +343,15 @@ for f in range(111, 241):
                  arms=((95, 5), (-40, 8), 80, 60))
     elif f <= 168:  # impact squash against the trunk
         t = (f-165)/3
-        pose(MK, f, (x, 0.5, 0.0), 90, rarm=(150, 30), larm=(150, 30), relb=10, lelb=10, head=(-25, 0, 0), lean=-20, squash=lerp(0.72, 1.0, t))
+        pose(MK, f, (x, 0.5, 0.0), lerp(90, 70, t), rarm=(150, 30), larm=(150, 30), relb=10, lelb=10, head=(-5, -55, 0), lean=-20, squash=lerp(0.72, 1.0, t))
     else:
-        t = ease((f-168)/9)
-        pose(MK, f, (x, 0.5, lerp(0, 0.13, t)), 90, rarm=(lerp(150, 175, t), 30), larm=(lerp(150, 175, t), 30), relb=10, lelb=10,
-             rleg=lerp(0, 35, t), lleg=lerp(0, 10, t), rknee=lerp(0, 40, t), lknee=lerp(0, 20, t), head=(-15, 0, 0),
-             root_rot=(lerp(0, R(-90), t), 0, R(90)), squash=1.0 if f != 178 else 0.9)
+        t = ease((f-168)/9)          # drop onto the bottom, turning to face the camera
+        hop = 0.18*math.sin(math.pi*min(1, (f-168)/6)) if f < 174 else 0.0
+        sob = 0.03*math.sin((f-178)*1.3) if f >= 178 else 0.0
+        pose(MK, f, (x, 0.5, lerp(0, -0.62, t) + hop + sob), lerp(70, 10, t),
+             rarm=(lerp(150, 25, t), lerp(30, 30, t)), larm=(lerp(150, 25, t), lerp(30, 30, t)), relb=lerp(10, 40, t), lelb=lerp(10, 40, t),
+             rleg=lerp(0, 88, t), lleg=lerp(0, 80, t), rknee=lerp(0, 10, t), lknee=lerp(0, 18, t), head=(lerp(-5, -12, t), lerp(-55, 0, t), 6 if f >= 178 else 0),
+             lean=lerp(-20, 0, t), squash=1.0 if f != 175 else 0.9)
 face(MK, "happy", 111); face(MK, "smug", 140); face(MK, "hurt", 165); face(MK, "cry", 178); look(MK, 140, 0, 0.7); look(MK, 165, 0, 0)
 for f in range(166, 201):
     t = (f-166)/34.0
@@ -402,13 +408,17 @@ camC, tC, cC = cam("camC", (-0.15, -1.75, 1.72), (JJP[0], JJP[1], 1.68), 35)
 camD, tD, cD = cam("camD", (3.0, -6.8, 1.7), (3.6, 0.5, 1.2), 24)
 camE, tE, cE = cam("camE", (0.6, -3.6, 1.6), (JJP[0]+0.4, JJP[1], 1.3), 32)
 cC.lens = 28; cC.keyframe_insert("lens", frame=111); cC.lens = 42; cC.keyframe_insert("lens", frame=114); cC.lens = 40; cC.keyframe_insert("lens", frame=140)
-cC.dof.use_dof = True; cC.dof.focus_object = tC; cC.dof.aperture_fstop = 2.8
+cC.dof.use_dof = True; cC.dof.focus_object = tC; cC.dof.aperture_fstop = 9.0
 camA.location = (2.9, -2.7, 2.1); camA.keyframe_insert("location", frame=1); camA.location = (2.4, -2.2, 2.0); camA.keyframe_insert("location", frame=66)
-tD.location = (3.0, 0.5, 1.1); tD.keyframe_insert("location", frame=141); tD.location = (3.9, 0.5, 1.0); tD.keyframe_insert("location", frame=168)
-tD.location = (2.2, 0.5, 2.0); tD.keyframe_insert("location", frame=190)
+tD.location = (3.4, 0.5, 1.2); tD.keyframe_insert("location", frame=141); tD.location = (4.3, 0.5, 1.35); tD.keyframe_insert("location", frame=164)
+tD.location = (4.0, 0.5, 1.0); tD.keyframe_insert("location", frame=172); tD.location = (3.65, 0.5, 0.85); tD.keyframe_insert("location", frame=178)
+tD.location = (3.6, 0.5, 0.95); tD.keyframe_insert("location", frame=190)
+camD.location = (3.0, -6.8, 1.7); camD.keyframe_insert("location", frame=141)
+camD.location = (3.9, -3.6, 1.6); camD.keyframe_insert("location", frame=164)
 for f in range(165, 172):
-    camD.location = (3.0 + 0.06*math.sin(f*3), -6.8, 1.7 + 0.06*math.cos(f*4)); camD.keyframe_insert("location", frame=f)
-camD.location = (3.0, -6.8, 1.7); camD.keyframe_insert("location", frame=173)
+    camD.location = (3.9 + 0.06*math.sin(f*3), -3.5, 1.5 + 0.06*math.cos(f*4)); camD.keyframe_insert("location", frame=f)
+camD.location = (3.6, -2.6, 1.25); camD.keyframe_insert("location", frame=178)
+camD.location = (3.55, -2.35, 1.2); camD.keyframe_insert("location", frame=190)
 for (f, c) in [(1, camA), (67, camB), (111, camC), (141, camD), (191, camE)]:
     mk = sc.timeline_markers.new(c.name, frame=f); mk.camera = c
 sc.camera = camA
