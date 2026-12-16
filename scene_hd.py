@@ -117,7 +117,8 @@ class Char:
             if "カスタム" in ch.name:  # controller shapes: never render
                 ch.hide_render = True
         obs = list(col.all_objects)
-        base = lambda o: o.name.split(".")[0] if o.name[-4:-3] == "." and o.name[-3:].isdigit() else o.name
+        import re
+        base = lambda o: re.sub(r"\.\d{3}$", "", o.name)
         self.ob = {}
         for o in obs: self.ob.setdefault(base(o), o)
         self.arm = self.ob["R-G MC Rig v1.0"]; self.name = name
