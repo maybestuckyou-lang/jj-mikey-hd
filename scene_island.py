@@ -193,7 +193,7 @@ def fog_color(nt):
     zn = N.new("ShaderNodeRGB"); zn.outputs[0].default_value = (*srgb("b4c6d8"), 1); tod_socket("zenith", zn.outputs[0])
     mx = N.new("ShaderNodeMix"); mx.data_type = "RGBA"; L.new(pw.outputs[0], mx.inputs["Factor"]); L.new(hz.outputs[0], mx.inputs[6]); L.new(zn.outputs[0], mx.inputs[7])
     return mx.outputs[2]
-def add_fog(m, top_res=0.28):
+def add_fog(m, top_res=0.15):
     nt = m.node_tree; N, L = nt.nodes, nt.links
     out = [n for n in N if n.type == "OUTPUT_MATERIAL"][0]; src = out.inputs["Surface"].links[0].from_socket
     fac = fog_sockets(nt, top_res)
@@ -1051,11 +1051,11 @@ P1, P2 = 24, 14                     # stroke periods (frames): steady / hard
 F_REL1 = 1841                       # Mikey lets go of the oars (both cheer, boat drifts)
 F_GRAB2 = 1879; F_ROW2 = 1884       # grabs them again, rows hard
 F_REL2 = 1961; F_BUMP = 1966        # ships the oars, glides, bumps the island
-JBOW = (-0.12, -0.62); MROW = (0.0, 0.30)
-CAMI = (1.55, I2Y - 0.7, 1.7)
-JL = (-0.6, I2Y + 1.05, 0); ML = (0.6, I2Y + 1.05, 0)
+JBOW = (-0.3, -0.66); MROW = (0.0, 0.30)
+CAMI = (1.3, I2Y - 1.2, 1.7)
+JL = (-0.85, I2Y + 1.1, 0); ML = (0.25, I2Y + 1.15, 0)
 BY = I2Y + 2.85
-CAMK = (0, I2Y + 3.5, 1.72)
+CAMK = (-0.3, I2Y + 3.5, 1.72)
 
 def row_state(f):
     """-> (phase u or None, grip 0..1, mode)"""
@@ -1070,7 +1070,7 @@ def row_state(f):
 # rowing cycle (forward-facing, Minecraft style): catch = hands back at chest & high (blade forward, dipped)
 # -> drive = push the handles forward staying high (blade sweeps back through the water) -> lift = hands drop (blade out)
 # -> recovery = hands back low (blade travels forward in the air) -> dip = hands rise (blade enters)
-ROWK = [(0.00, 20, 110, -6), (0.25, 50, 60, 4), (0.45, 80, 12, 12), (0.55, 62, 18, 10), (0.75, 15, 80, 0), (0.92, 18, 100, -5), (1.00, 20, 110, -6)]
+ROWK = [(0.00, 24, 112, -6), (0.25, 58, 45, 4), (0.45, 92, 8, 12), (0.55, 62, 18, 10), (0.75, 15, 80, 0), (0.92, 20, 104, -5), (1.00, 24, 112, -6)]
 def _rowk(u):
     u %= 1.0
     for (ua, *a), (ub, *b) in zip(ROWK, ROWK[1:]):
@@ -1172,7 +1172,7 @@ def blade_of(h, sgn, pz, lout):
     return P + d.normalized()*lout, d.normalized(), (P - h).length
 best = None
 for pz in [0.42 + 0.02*i for i in range(20)]:
-    for lout in [0.9 + 0.05*i for i in range(15)]:
+    for lout in [0.9 + 0.05*i for i in range(21)]:
         dz = sum(blade_of(HANDS[f][1], 1, pz, lout)[0].z - WLb(f) for f in drive_f)/max(1, len(drive_f))
         rz = sum(blade_of(HANDS[f][1], 1, pz, lout)[0].z - WLb(f) for f in rec_f)/max(1, len(rec_f))
         err = (dz + 0.22)**2 + (rz - 0.30)**2 + 0.02*(lout - 1.2)**2
@@ -1200,7 +1200,7 @@ for f in range(1585, 2161):
     S[f] = S[f - 1] + v; VEL[f] = v
 for f in range(1585, 2161):
     if f <= 1920: BYF[f] = -3.25 - S[f]
-    elif f <= 1950: BYF[f] = I2Y + 16.0 - (S[f] - S[1921])
+    elif f <= 1950: BYF[f] = I2Y + 24.0 - (S[f] - S[1921])
     elif f < F_BUMP: BYF[f] = BY + (S[F_BUMP] - S[f])
     else: BYF[f] = BY + 0.07*math.sin(math.pi*min(1, (f - F_BUMP)/8))*(1 if f - F_BUMP < 8 else 0)
 print("BOAT_PATH", {f: round(BYF[f], 2) for f in (1585, 1680, 1730, 1790, 1840, 1880, 1920, 1921, 1950, 1951, 1966)}, "speed",
@@ -1259,13 +1259,13 @@ for f in range(1585, 2161):
     OARLOG[f] = ent
 print("OAR_EVENTS catches", len(EVENTS["catch"]), "exits", len(EVENTS["exit"]), [e[0] for e in EVENTS["catch"]], flush=True)
 # a splash + ripple ring where each blade bites, drips where it leaves
-ring_m = flat_mat("ripple", srgb("e8f6ff"), emit=0.3, alpha=0.55)
+ring_m = flat_mat("ripple", srgb("e8f6ff"), emit=0.2, alpha=0.4)
 try: ring_m.surface_render_method = "BLENDED"
 except Exception: pass
-def ripple(f0, x, y, life=18, r1=0.9):
+def ripple(f0, x, y, life=16, r1=0.5):
     me = bpy.data.meshes.new("ripple"); bm = bmesh.new(); n = 20
     outer = [bm.verts.new((math.cos(2*math.pi*i/n), math.sin(2*math.pi*i/n), 0)) for i in range(n)]
-    inner = [bm.verts.new((0.82*math.cos(2*math.pi*i/n), 0.82*math.sin(2*math.pi*i/n), 0)) for i in range(n)]
+    inner = [bm.verts.new((0.86*math.cos(2*math.pi*i/n), 0.82*math.sin(2*math.pi*i/n), 0)) for i in range(n)]
     for i in range(n):
         j = (i + 1) % n; bm.faces.new([inner[i], inner[j], outer[j], outer[i]])
     bm.to_mesh(me); bm.free()
@@ -1292,15 +1292,15 @@ def boat_orbit(f):
     t = (f - 1585)/95; a = R(lerp(-60, 60, t)); by = boat_y(f)
     return ((9.5*math.sin(a), by - 9.5*math.cos(a) + 1.5, 4.2), (0, by + 0.3, -0.2))
 shot("7a_heli", 1585, 1680, boat_orbit, lens=30)
-shot("7b_rowing_cu", 1681, 1730, lambda f: ((1.7, boat_y(f) - 1.9, 0.3), (0.25, boat_y(f) + 0.05, -0.45)), lens=26, fstop=9)
+shot("7b_rowing_cu", 1681, 1730, lambda f: ((2.1, boat_y(f) - 2.3, 1.0), (0.3, boat_y(f) + 0.15, -0.4)), lens=28, fstop=9)
 shot("7c_mist_pov", 1731, 1790, lambda f: ((0.0, boat_y(f) - 1.9, -0.55), (0.0, I2Y, 3.0)), lens=65)
-shot("7d_jj_sees", 1791, 1840, lambda f: ((1.5, boat_y(f) - 2.3, 0.2), (-0.12, boat_y(f) - 0.55, -0.15)), lens=34, fstop=8, shake=[(1800, 1806, 0.02)])
+shot("7d_jj_sees", 1791, 1840, lambda f: ((1.7, boat_y(f) - 2.4, 0.75), (-0.1, boat_y(f) - 0.3, -0.15)), lens=30, fstop=8, shake=[(1800, 1806, 0.02)])
 def low_orbit(f):
-    t = (f - 1841)/39; a = R(lerp(-30, 30, t)); by = boat_y(f)
-    return ((4.6*math.sin(a), by - 4.6*math.cos(a), WL + 0.35), (0, by, 0.0))
+    t = (f - 1841)/39; a = R(lerp(22, 42, t)); by = boat_y(f)
+    return ((4.2*math.sin(a), by - 4.2*math.cos(a), WL + 2.0), (0, by + 0.1, -0.3))
 shot("7e_cheer_drift", 1841, 1880, low_orbit, lens=26)
-shot("7f_row_hard", 1881, 1920, lambda f: ((1.6, boat_y(f) - 2.6, -0.2), (0.0, boat_y(f) - 0.1, -0.35)), lens=28, fstop=9)
-shot("8a_mist_close", 1921, 1950, lambda f: ((0.3, boat_y(f) - 1.0, 0.5), (0.0, I2Y, 3.4)), lens=35)
+shot("7f_row_hard", 1881, 1920, lambda f: ((2.2, boat_y(f) - 2.4, 0.85), (0.15, boat_y(f) - 0.05, -0.35)), lens=28, fstop=9)
+shot("8a_mist_close", 1921, 1950, lambda f: ((0.3, boat_y(f) - 1.0, 0.5), (0.0, I2Y, 3.6)), lens=30)
 
 # ---- S8 v3 82-90s 1951-2160: land in the mist ... mist clears: it's ANOTHER tiny island ---------------------------------
 # hops onto the island
@@ -1329,14 +1329,14 @@ for c in (JJ, MK):
 blink(JJ, 2010); blink(MK, 2018); blink(JJ, 2125); blink(MK, 2137)
 splash(F_BUMP, (0.0, BY - 1.35), 0.5, seed=41)
 splash(1970, (-0.3, I2Y + 2.0), 0.35, seed=42); splash(1980, (0.2, I2Y + 2.4), 0.35, seed=43)
-shot("8b_landing", 1951, 2010, PK([(1951, (1.6, I2Y - 0.75, 1.5), (0.1, I2Y + 2.6, 0.3)), (1982, (1.55, I2Y - 0.7, 1.7), (0.0, I2Y + 1.5, 1.0)),
-                                    (2010, (1.5, I2Y - 0.65, 1.75), (0.05, I2Y + 1.1, 1.15))]), lens=20)
+shot("8b_landing", 1951, 2010, PK([(1951, (1.1, I2Y - 1.25, 1.05), (0.0, I2Y + 2.6, 0.45)), (1982, (1.25, I2Y - 1.2, 1.55), (-0.25, I2Y + 1.4, 1.0)),
+                                    (2010, (1.3, I2Y - 1.2, 1.7), (-0.3, I2Y + 1.1, 1.15))]), lens=21)
 def reveal(f):
     t = (f - 2011)/79; e = 1 - (1 - t)**2.2
-    a = R(lerp(-30, 70, e)); r_ = lerp(3.6, 22, e)
-    return ((r_*math.cos(a), I2Y + r_*math.sin(a), lerp(1.75, 15, e)), (0, lerp(I2Y + 1.05, I2Y - 0.1, e), lerp(1.3, 0.2, e)))
+    a = R(lerp(5, 75, e)); r_ = lerp(3.5, 22, e)
+    return ((r_*math.cos(a), I2Y + r_*math.sin(a), lerp(1.75, 15, e)), (lerp(-0.3, 0, e), lerp(I2Y + 1.1, I2Y - 0.1, e), lerp(1.2, 0.2, e)))
 shot("8c_reveal", 2011, 2090, reveal, lens=30)
-shot("8d_punch", 2091, 2160, PK([(2091, CAMK, (0, I2Y + 1.1, 1.62)), (2160, (0, I2Y + 3.4, 1.72), (0, I2Y + 1.1, 1.62))]), lens=[(2091, 26), (2095, 40), (2160, 41)],
+shot("8d_punch", 2091, 2160, PK([(2091, CAMK, (-0.3, I2Y + 1.12, 1.62)), (2160, (-0.3, I2Y + 3.4, 1.72), (-0.3, I2Y + 1.12, 1.62))]), lens=[(2091, 26), (2095, 40), (2160, 41)],
      fstop=9, shake=[(2091, 2102, 0.04)])
 # clouds would show through the mist: hidden from the first misty shot until the punch
 for o in CLOUDS: key(o, 1, hide=False); key(o, 1681, hide=True); key(o, 2091, hide=False)
