@@ -744,13 +744,13 @@ for f in range(577, 621):
         if hit-7 <= f < hit-2: t = ease((f-(hit-7))/5); raise_, elb, lean = lerp(30, 160, t), lerp(25, 60, t), lerp(4, -6, t)
         if hit-2 <= f <= hit: t = ease((f-(hit-2))/2); raise_, elb, lean = lerp(160, 70, t), lerp(60, 15, t), lerp(-6, 12, t)
         if hit < f <= hit+4: t = ease((f-hit)/4); raise_, elb, lean = lerp(70, 30, t), lerp(15, 25, t), lerp(12, 4, t)
-    Pz(JJ, f, JJ_CHOP, 160, rarm=(raise_, 6), larm=(20, 10), relb=elb, lelb=20, rleg=8, lleg=-6, head=(4, 0, 0), lean=lean)
+    Pz(JJ, f, JJ_CHOP, 172, rarm=(raise_, 6), larm=(20, 10), relb=elb, lelb=20, rleg=8, lleg=-6, head=(4, 0, 0), lean=lean)
 face(JJ, "determined", 577); look(JJ, 577, 0, 0)
 hold(MK, 577, 620, (-1.3, 0.75, 0), yaw_to((-1.3, 0.75), (0.0, -0.15), 0), rarm=(20, 10), larm=(20, 10), relb=70, lelb=70, head=(-8, 0, 0))
 face(MK, "happy", 577); look(MK, 577, 0, 0.5); blinks(MK, 577, 620, seed=8)
 for hit in (590, 603, 616):
     particles(hit, (0.0, 0.5, 1.0), n=6, up=(1.5, 3), spread=1.0, size=0.08, mat=blockmat("oak_log.png", os.path.join(T, "oak_log.png")), life=12, g=9, floor=0)
-shot("4a_chop", 577, 620, PK([(577, (3.0, 1.2, 1.6), (0.2, 0.3, 1.2)), (620, (2.85, 1.1, 1.55), (0.2, 0.3, 1.22))]), lens=32, shake=[(590, 593, 0.02), (603, 606, 0.02), (616, 619, 0.03)])
+shot("4a_chop", 577, 620, PK([(577, (2.9, -1.0, 1.5), (0.05, 0.35, 1.15)), (620, (2.75, -0.9, 1.5), (0.05, 0.35, 1.18))]), lens=32, shake=[(590, 593, 0.02), (603, 606, 0.02), (616, 619, 0.03)])
 # 4b (621-650): tree pops into log items that fly to JJ
 for i, o in enumerate(I1_TREE): popout(o, 622 + (i % 5))
 LOGS = []
@@ -765,7 +765,7 @@ for i in range(6):
 particles(622, (0, 1.0, 3.8), n=24, up=(1, 3), spread=2.5, size=0.16, mat=blockmat("oak_leaves_t.png", os.path.join(T, "oak_leaves_t.png"), alpha=True), life=22, g=6, floor=WL)
 for f in range(621, 651):
     t = ease((f-621)/6)
-    Pz(JJ, f, JJ_CHOP, lerp(160, yaw_to(JJ_CHOP, (-0.6, -5.2), 0), ease((f-630)/8)), rarm=(lerp(30, 150, ease((f-640)/5)), lerp(25, -25, ease((f-640)/5))), larm=(lerp(20, 150, ease((f-640)/5)), lerp(25, -25, ease((f-640)/5))),
+    Pz(JJ, f, JJ_CHOP, lerp(172, yaw_to(JJ_CHOP, (-0.6, -5.2), 0), ease((f-630)/8)), rarm=(lerp(30, 150, ease((f-640)/5)), lerp(25, -25, ease((f-640)/5))), larm=(lerp(20, 150, ease((f-640)/5)), lerp(25, -25, ease((f-640)/5))),
        relb=20, lelb=20, head=(-15, 0, 0))
 face(JJ, "shock", 622); face(JJ, "happy", 640); look(JJ, 622, -0.6, 0); look(JJ, 640, 0, 0)
 hold(MK, 621, 650, (1.05, -1.0, 0), -20, rarm=(30, 30), larm=(30, 30), relb=40, lelb=40, head=(-25, 0, 0))
