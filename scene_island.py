@@ -402,19 +402,20 @@ class Char:
         self.eye_h = eye_h; self.eye_dy = eye_dy
         bpy.context.view_layer.update()
         bm_ = flat_mat(name+"_brow", srgb(brow))
-        tm_ = flat_mat(name+"_tear", srgb("7fd6ff"), emit=0.6)
+        tm_ = flat_mat(name+"_tear", srgb("4fb4ec"), emit=0.45)   # v2: dimmer wet streak so the moving drops read on top
         self.brow = {}; self.tear = {}
         for s, x in (("R", -0.115), ("L", 0.115)):
             self.brow[s] = self._headbox(f"{name}_brow{s}", (x, -0.2603, 1.678 + (0.061*eye_h)/2 + 0.018 - 0.061*eye_dy), (0.12, 0.006, 0.022), bm_)
             self.tear[s] = self._headbox(f"{name}_tear{s}", (x - 0.02*(1 if s == "R" else -1), -0.2606, 1.60), (0.045, 0.006, 0.11), tm_)
             self.tear[s].scale = (1, 1, 0.001); self.tear[s].hide_render = True
         # v2: animated tear drops (3 per eye) that slide down the cheek and drip off the chin
-        dm_ = flat_mat(name+"_tear_drop", srgb("e4f8ff"), emit=1.6)
+        dm_ = flat_mat(name+"_tear_drop", srgb("9fe8ff"), emit=1.0); hm_ = flat_mat(name+"_tear_hi", srgb("ffffff"), emit=1.5)
         self.drops = {}
         for s, x in (("R", -0.115), ("L", 0.115)):
             self.drops[s] = []
             for i in range(3):
-                d = self._headbox(f"{name}_tear_drop{s}{i}", (x - 0.02*(1 if s == "R" else -1), -0.272, 1.635), (0.052, 0.012, 0.064), dm_)
+                d = self._headbox(f"{name}_tear_drop{s}{i}", (x - 0.02*(1 if s == "R" else -1), -0.272, 1.635), (0.042, 0.012, 0.052), dm_)
+                hl = box(f"{name}_tear_drophi{s}{i}", (0, 0, 0), (0.013, 0.006, 0.016), hm_, d); hl.location = (-0.008, -0.008, 0.01); hl.visible_shadow = False
                 d.scale = (0.001, 0.001, 0.001); d.hide_render = True
                 self.drops[s].append(d)
         for s in ("R", "L"):
@@ -506,7 +507,7 @@ EXPR = {
     "hurt":    ((0.4, 1.2), 0.8, (0.6, 0), 0.6, (1.5, 1.2, 0.3), (0.0, 18), 0),
     "sad":     ((1.0, 1.0), 1.05, (0.3, -18), 0.15, (0.75, 1.0, 0.0), (0.028, -20), 0),
     "determined": ((1.0, 1.0), 0.95, (0.32, 14), 0.12, (0.7, 1.6, 0.0), (-0.008, 16), 0),
-    "joy":     ((1.15, 1.08), 1.05, (-0.1, 0), 0.08, (1.7, 1.9, 0.0), (0.04, -10), 0),
+    "joy":     ((1.1, 1.0), 1.0, (0.0, 0), 0.26, (1.35, 2.6, 0.0), (0.03, -8), 0),   # smiling eyes from below (cheeks up), wide open grin
 }
 def face(c, kind, f):
     if MOCK: return
@@ -532,7 +533,7 @@ def tear_stream(c, f0, f1, period=24):
                 u = ((f - f0 + off) % period)/period
                 if u < 0.72:   # slide down the cheek
                     v = u/0.72; dz = -0.175*(v**1.5); dy = 0.0
-                    sc_ = (1.0, 1.0, 0.75 + 0.6*v) if v > 0.06 else (0.5, 1.0, 0.5)
+                    sc_ = (1.0, 1.0, 0.85 + 0.35*v) if v > 0.06 else (0.5, 1.0, 0.5)
                 else:          # drip off the chin and fall
                     v = (u-0.72)/0.28; dz = -0.175 - 0.32*v*v - 0.05*v; dy = -0.05*v
                     sc_ = (0.85*(1-0.5*v), 1.0, 1.0*(1-0.5*v))
@@ -765,7 +766,7 @@ shot("3f_carry_cu", 531, 576, PK([(531, (0.45, -3.4, 2.15), (-0.2, -0.75, 1.3)),
 
 # ---- S4 24-38s 577-912: attempt 2 - chop tree, build raft, it breaks ---------------------------
 JJ_CHOP = (0.0, -0.15, 0)
-JJ_AXE = (1.12, 0.85, 0); JJ_AXE_YAW = -75     # v2: chops the trunk's east face, body turned 15 deg toward the camera
+JJ_AXE = (1.0, 0.0, 0); JJ_AXE_YAW = yaw_to((1.0, 0.0), (0.5, 0.5), 0)   # v2: chops the trunk's south-east corner diagonally
 for f in range(577, 621):
     raise_, elb, lean = 30, 25, 4
     for hit in (590, 603, 616):
@@ -774,11 +775,11 @@ for f in range(577, 621):
         if hit < f <= hit+4: t = ease((f-hit)/4); raise_, elb, lean = lerp(70, 30, t), lerp(15, 25, t), lerp(12, 4, t)
     Pz(JJ, f, JJ_AXE, JJ_AXE_YAW, rarm=(raise_, 6), larm=(20, 10), relb=elb, lelb=20, rleg=8, lleg=-6, head=(4, 0, 0), lean=lean)
 face(JJ, "determined", 577); look(JJ, 577, 0, 0)
-hold(MK, 577, 620, (-1.0, -0.6, 0), yaw_to((-1.0, -0.6), JJ_AXE, 0), rarm=(20, 10), larm=(20, 10), relb=70, lelb=70, head=(-8, 0, 0))
+hold(MK, 577, 620, (-1.1, 0.9, 0), yaw_to((-1.1, 0.9), JJ_AXE, 0), rarm=(20, 10), larm=(20, 10), relb=70, lelb=70, head=(-8, 0, 0))
 face(MK, "happy", 577); look(MK, 577, 0, 0.5); blinks(MK, 577, 620, seed=8)
 for hit in (590, 603, 616):
-    particles(hit, (0.52, 0.9, 1.0), n=6, up=(1.5, 3), spread=1.0, size=0.08, mat=blockmat("oak_log.png", os.path.join(T, "oak_log.png")), life=12, g=9, floor=0)
-shot("4a_chop", 577, 620, PK([(577, (-0.53, -1.53, 1.55), (0.8, 0.72, 1.38)), (620, (-0.43, -1.4, 1.55), (0.8, 0.72, 1.4))]), lens=32, shake=[(590, 593, 0.02), (603, 606, 0.02), (616, 619, 0.03)])
+    particles(hit, (0.56, 0.44, 1.0), n=6, up=(1.5, 3), spread=1.0, size=0.08, mat=blockmat("oak_log.png", os.path.join(T, "oak_log.png")), life=12, g=9, floor=0)
+shot("4a_chop", 577, 620, PK([(577, (-1.95, -0.52, 1.6), (0.75, 0.2, 1.42)), (620, (-1.8, -0.5, 1.6), (0.75, 0.2, 1.44))]), lens=32, shake=[(590, 593, 0.02), (603, 606, 0.02), (616, 619, 0.03)])
 # 4b (621-650): tree pops into log items that fly to JJ
 for i, o in enumerate(I1_TREE): popout(o, 622 + (i % 5))
 LOGS = []
@@ -787,7 +788,7 @@ for i in range(6):
     src = (rnd.uniform(-0.8, 0.8), rnd.uniform(0.6, 1.6), rnd.uniform(0.8, 4.0))
     for f in range(623, 645):
         t = (f-623)/21; e = ease(t)
-        p = (lerp(src[0], JJ_CHOP[0]-0.3, e), lerp(src[1], JJ_CHOP[1]-0.3, e), lerp(src[2], 1.0, e) + 1.2*math.sin(math.pi*t))
+        p = (lerp(src[0], JJ_CHOP[0]-0.6, e), lerp(src[1], JJ_CHOP[1]-0.1, e), lerp(src[2], 0.9, e) + 0.8*math.sin(math.pi*t))   # v2: land at JJ's side, not across his face
         key(o, f, loc=p, rot=(f*0.3+i, f*0.2, 0))
     show(o, 623, 644)
 particles(622, (0, 1.0, 3.8), n=24, up=(1, 3), spread=2.5, size=0.16, mat=blockmat("oak_leaves_t.png", os.path.join(T, "oak_leaves_t.png"), alpha=True), life=22, g=6, floor=WL)
@@ -798,7 +799,7 @@ for f in range(621, 651):
        relb=20, lelb=20, head=(-15, 0, 0))
 face(JJ, "shock", 622); face(JJ, "happy", 640); look(JJ, 622, -0.6, 0); look(JJ, 640, 0, 0)
 hold(MK, 621, 650, (1.05, -1.0, 0), -20, rarm=(30, 30), larm=(30, 30), relb=40, lelb=40, head=(-25, 0, 0))
-face(MK, "shock", 622); look(MK, 622, -0.6, 0); face(MK, "happy", 640)
+face(MK, "shock", 622); look(MK, 622, -0.6, 0); face(MK, "joy", 640)
 hold(MK, 651, 680, (0.85, -0.35, 0), yaw_to((0.85, -0.35), (-0.35, -2.45), -20), rarm=(20, 10), larm=(20, 10), relb=60, lelb=60, head=(-10, 25, 0))
 shot("4b_tree_pop", 621, 650, PK([(621, (-0.6, -6.2, 2.3), (0, 0.2, 2.2)), (650, (-0.5, -5.4, 2.0), (0, -0.2, 1.6))]), lens=28)
 sparkle(641, (JJ_CHOP[0]-0.2, JJ_CHOP[1]-0.4, 1.3), n=10)
@@ -979,7 +980,7 @@ for f in range(1471, 1585):
 face(JJ, "happy", 1471); face(MK, "joy", 1471); face(MK, "happy", 1531); look(JJ, 1471, 0, 0); look(MK, 1471, 0, 0)
 look(JJ, 1531, 0, -0.8); look(MK, 1531, 0, 0.8); look(JJ, 1563, 0, 0); look(MK, 1563, 0, 0)
 blinks(JJ, 1471, 1584, seed=23); blinks(MK, 1471, 1584, seed=24)
-sparkle(1472, (0, -3.25, 0.4), n=20)   # v2: gold burst at Mikey's head (1474) removed
+# v2: both level-up bursts (1472 at the boat, 1474 at Mikey's head) removed - the boat burst sat right in front of this low camera as a glowing blob
 shot("6e_cheer_low", 1471, 1530, orbit((0, -1.6, 0), 4.6, 0.25, -110, -70, 1471, 1530, (0, -1.4, 1.2)), lens=24)
 # 6f (1531-1584): CU two-shot happy
 shot("6f_happy_cu", 1531, 1584, PK([(1531, (0, -3.6, 1.7), (0, -0.9, 1.55)), (1584, (0, -3.3, 1.7), (0, -0.9, 1.6))]), lens=34, fstop=9)
