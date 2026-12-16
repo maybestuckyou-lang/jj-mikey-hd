@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       frames: {default: "30,88,120,168,185,225"}
-      configs: {default: '["CYCLES:16","CYCLES:32","EEVEE:16"]', description: "JSON list ENGINE:SAMPLES"}
+      configs: {default: '["EEVEE:8"]', description: "JSON list ENGINE:SAMPLES"}
       res: {default: "100"}
 jobs:
   render:

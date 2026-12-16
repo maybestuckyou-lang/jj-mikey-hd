@@ -1,10 +1,10 @@
 name: render
 # Full 240-frame render, 8 parallel chunks of 30 frames (fits the ~6-8 concurrent runners we get).
-# Default: Cycles 8 spp + OpenImageDenoise (~18 s/frame at 1080x1920 on a 4-vCPU runner => ~10 min per chunk).
+# Default: EEVEE 8 samples, software GL on CPU runners: ~13-21 s/frame at 1080x1920 => ~7-11 min render per 30-frame chunk.
 on:
   workflow_dispatch:
     inputs:
-      engine: {default: "CYCLES", description: "CYCLES or EEVEE"}
+      engine: {default: "EEVEE", description: "EEVEE (default, ~13-20 s/frame, correct colours) or CYCLES (~21 s/frame at 8 spp, needs exposure retune)"}
       samples: {default: "8"}
       res: {default: "100"}
 jobs:
