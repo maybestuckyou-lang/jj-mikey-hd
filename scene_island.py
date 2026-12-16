@@ -566,7 +566,7 @@ EXPR = {
     "determined": ((1.0, 1.0), 0.95, (0.32, 14), 0.12, (0.7, 1.6, 0.0), (-0.008, 16), 0),
     "joy":     ((1.12, 1.05), 1.05, (0.0, 0), 0.1, (2.1, 2.4, 0.0), (0.045, 0), 0),   # wide open eyes, raised level brows, big open grin
     "joy_row": ((1.12, 1.05), 1.05, (0.0, 0), 0.1, (1.5, 2.3, 0.0), (0.045, 0), 0),   # v3: same open happy eyes/brows, calmer grin while rowing
-    "tshock":  ((1.3, 1.15), 0.8, (-0.5, 0), 0.0, (2.1, 1.3, 0.3), (0.045, 0), 0),     # v3 thumbnail: very wide eyes with readable pupils, big O mouth
+    "tshock":  ((1.3, 1.15), 1.05, (-0.5, 0), 0.0, (2.1, 1.3, 0.3), (0.045, 0), 0),     # v3 thumbnail: very wide eyes with readable pupils, big O mouth
     "effort":  ((1.12, 1.05), 1.0, (0.0, 0), 0.1, (1.3, 2.4, 0.0), (0.03, 10), 0),     # v3: hard rowing: open eyes, slightly set brows, gritted wide grin
 }
 def face(c, kind, f):
@@ -1056,7 +1056,7 @@ JBOW = (-0.3, -0.56); MROW = (0.0, 0.30)
 CAMI = (2.2, I2Y - 1.0, 1.25)
 JL = (-0.4, I2Y + 0.45, 0); ML = (0.38, I2Y + 1.25, 0)   # spread across the landing/reveal view so neither hides the other
 BY = I2Y + 2.85
-CAMK = (0.0, I2Y + 3.6, 1.72)
+CAMK = (2.05, I2Y - 0.85, 1.72)   # same side they face after landing: empty sea behind them
 
 def row_state(f):
     """-> (phase u or None, grip 0..1, mode)"""
@@ -1123,7 +1123,7 @@ def jj_boat_pose(f):
     if f < F_GRAB2: return dict(JCH)                     # both cheer
     if f < F_REL2:  # pumps his fists: go go go! (the non-rower may cheer while Mikey rows)
         up = (f // 7) % 2 == 0   # both arms stay high and outward (never across his face); elbows pump alternately
-        return dict(rarm=(155, -40), relb=8 if up else 55, larm=(65 if up else 40, 35), lelb=75 if up else 95, lean=4, head=(-8, 0, 0))
+        return dict(rarm=(155, -40), relb=8 if up else 55, larm=(45 if up else 30, 30), lelb=20 if up else 45, lean=4, head=(-8, 0, 0))
     return dict(JCH)
 
 def key_boat_section():
@@ -1319,9 +1319,8 @@ for c, p, fl, y in ((JJ, JL, 1982, yJ), (MK, ML, 1993, yM)):
         Pz(c, f, (p[0], p[1], hop), y, **CHEER, rknee=30 if hop > 0.05 else 0, lknee=30 if hop > 0.05 else 0)
     LA = dict(rarm=(40, 20), larm=(40, 20), relb=40, lelb=40)
     Pz(c, 2046, p, y, **LA, head=(0, 50, 0)); Pz(c, 2058, p, y, **LA, head=(0, -50, 0)); Pz(c, 2066, p, y, **LA, head=(0, 0, 0))
-    yk = yaw_to(p, CAMK, 12 if c is JJ else -12)
-    Pz(c, 2072, p, y, **LA); Pz(c, 2084, p, yk, **LA)       # turn round to the sea they came from
-    Pz(c, 2090, p, yk, **LA)
+    yk = yaw_to(p, CAMK, 8 if c is JJ else -8)
+    Pz(c, 2072, p, y, **LA); Pz(c, 2090, p, yk, **LA)
     Pz(c, 2091, p, yk, **SU, squash=0.92); Pz(c, 2094, p, yk, **SU, squash=1.04); Pz(c, 2098, p, yk, **SU)
     Pz(c, 2160, p, yk, **SU)
 face(JJ, "joy", 1966); look(JJ, 1966, 0, 0); look(MK, 1966, 0, 0)
@@ -1331,14 +1330,14 @@ for c in (JJ, MK):
 blink(JJ, 2010); blink(MK, 2018); blink(JJ, 2125); blink(MK, 2137)
 splash(F_BUMP, (0.0, BY - 1.35), 0.5, seed=41)
 splash(1970, (-0.3, I2Y + 2.0), 0.35, seed=42); splash(1980, (0.2, I2Y + 2.4), 0.35, seed=43)
-shot("8b_landing", 1951, 2010, PK([(1951, (2.2, I2Y - 1.0, 1.05), (0.0, I2Y + 2.8, 0.35)), (1982, (2.2, I2Y - 1.0, 1.2), (0.0, I2Y + 1.3, 0.95)),
-                                    (2010, (2.15, I2Y - 0.95, 1.25), (0.0, I2Y + 0.85, 1.1))]), lens=24)
+shot("8b_landing", 1951, 2010, PK([(1951, (2.3, I2Y - 1.1, 1.1), (0.0, I2Y + 2.8, 0.35)), (1982, (2.35, I2Y - 1.15, 1.45), (0.0, I2Y + 1.2, 1.15)),
+                                    (2010, (2.35, I2Y - 1.15, 1.5), (0.0, I2Y + 0.85, 1.25))]), lens=21)
 def reveal(f):
     t = (f - 2011)/79; e = 1 - (1 - t)**2.2
-    a = R(lerp(-20, 62, e)); r_ = lerp(4.0, 22, e)
+    a = R(lerp(-20, 40, e)); r_ = lerp(4.0, 22, e)
     return ((r_*math.cos(a), I2Y + r_*math.sin(a), lerp(1.5, 15, e)), (0.0, lerp(I2Y + 0.85, I2Y - 0.1, e), lerp(1.2, 0.2, e)))
 shot("8c_reveal", 2011, 2090, reveal, lens=30)
-shot("8d_punch", 2091, 2160, PK([(2091, CAMK, (0.0, I2Y + 0.85, 1.62)), (2160, (0.0, I2Y + 3.4, 1.72), (0.0, I2Y + 0.85, 1.62))]), lens=[(2091, 26), (2095, 40), (2160, 41)],
+shot("8d_punch", 2091, 2160, PK([(2091, CAMK, (0.0, I2Y + 0.85, 1.62)), (2160, (1.97, I2Y - 0.78, 1.72), (0.0, I2Y + 0.85, 1.62))]), lens=[(2091, 26), (2095, 40), (2160, 41)],
      fstop=9, shake=[(2091, 2102, 0.04)])
 # clouds would show through the mist: hidden from the first misty shot until the punch
 for o in CLOUDS: key(o, 1, hide=False); key(o, 1681, hide=True); key(o, 2091, hide=False)
@@ -1471,7 +1470,7 @@ if THUMB:
     hide_names = ("boat", "oar", "paddle", "ripple", "torch")
     for o in list(bpy.data.objects):
         if o.name.startswith(hide_names) or o.name == "p": key(o, F, hide=True); key(o, F - 1, hide=True)
-    for o in CLOUDS: key(o, F, hide=False)
+    for o in CLOUDS: key(o, F, hide=True)   # the thin slab clouds read as glitches in a still
     TJ = (-0.72, I2Y + 1.05, 0); TM = (0.72, I2Y + 1.05, 0)
     TCAM = Vector((0.0, I2Y + 7.2, float(arg("--tcz", default="1.0")))); TTGT = Vector((0.0, I2Y + 0.2, float(arg("--ttz", default="1.45"))))
 
@@ -1506,7 +1505,7 @@ if THUMB:
     starm = flat_mat("glint", srgb("ffffff"), emit=9.0)
     rr = random.Random(11)
     for i in range(16):
-        x = rr.choice([-1, 1])*rr.uniform(1.8, 6.0); y = I2Y + rr.uniform(-9.0, -2.0); s_ = rr.uniform(0.07, 0.15)
+        x = rr.choice([-1, 1])*rr.uniform(1.8, 6.0); y = I2Y + rr.uniform(-9.0, -2.0); s_ = rr.uniform(0.04, 0.09)
         for ang in (0, 90):
             o = box("glint", (x, y, WL + 0.03), (s_*1.9, s_*0.28, 0.01), starm); o.rotation_euler = (0, 0, R(ang + 45)); o.visible_shadow = False
     # look: warm sun from the camera side, cool rim from behind, bright cyan sea, soft sky
