@@ -23,7 +23,7 @@ ENGINE = arg("--engine", default="EEVEE")
 FPS = 24; END = 2160
 R = math.radians
 WL = -1.125          # water surface (Minecraft water block = 14/16 high)
-SWIM_Z = WL - 1.46   # root z of a swimming character (shoulders just at the surface)
+SWIM_Z = WL - 1.51   # root z of a swimming character (shoulders just at the surface)
 SIT_Z = -0.61        # root z offset of a character sitting on a flat surface
 random.seed(7)
 
@@ -579,15 +579,15 @@ J1 = (-0.62, -0.55, 0); M1 = (0.62, -0.55, 0)   # standing spots on island 1
 # ---- S1 HOOK 1-96 ----------------------------------------------------------------------------
 # JJ & Mikey asleep on their backs, heads toward +Y
 JJ_LIE = (-0.8, 0.42, 0.125); MK_LIE = (0.8, 0.42, 0.125)
-hold(JJ, 1, 30, JJ_LIE, root_rot=LYING(180), rarm=(0, 18), larm=(0, 18))
+hold(JJ, 1, 30, JJ_LIE, root_rot=LYING(180), rarm=(0, 3), larm=(0, 3))
 face(JJ, "neutral", 1); eyes(JJ, 1, True); eyes(JJ, 9, True); eyes(JJ, 11, False); face(JJ, "shock", 12); look(JJ, 1, 0, 0)
 look(JJ, 16, 0, 0.5); look(JJ, 22, 0, -0.5)
 shot("1a_eyes", 1, 30, PK([(1, (-0.8, -0.79, 0.95), (-0.8, -1.29, 0.3)), (30, (-0.8, -0.72, 1.05), (-0.8, -1.29, 0.3))]), lens=40, fstop=8)
-hold(MK, 1, 150, MK_LIE, root_rot=LYING(180), rarm=(0, 18), larm=(0, 18))
+hold(MK, 1, 150, MK_LIE, root_rot=LYING(180), rarm=(0, 3), larm=(0, 3))
 face(MK, "neutral", 1); eyes(MK, 1, True)
 for f in range(1, 151, 12):  # snoring belly bob
-    Pz(MK, f, (MK_LIE[0], MK_LIE[1], MK_LIE[2]+0.03), root_rot=LYING(180), rarm=(0, 18), larm=(0, 18), squash=1.03)
-    Pz(MK, f+6, MK_LIE, root_rot=LYING(180), rarm=(0, 18), larm=(0, 18))
+    Pz(MK, f, (MK_LIE[0], MK_LIE[1], MK_LIE[2]+0.03), root_rot=LYING(180), rarm=(0, 3), larm=(0, 3), squash=1.03)
+    Pz(MK, f+6, MK_LIE, root_rot=LYING(180), rarm=(0, 3), larm=(0, 3))
 # 1b: cut - JJ jumps up screaming, drone pulls back fast to reveal the tiny island
 for f in range(31, 97):
     t = ease((f-31)/6); sh = math.sin(f*2.1)*0.05 if f < 60 else 0
@@ -605,7 +605,7 @@ shot("1b_drone", 31, 96, lambda f: drone(f), lens=30, shake=[(31, 46, 0.05)])
 
 # ---- S2 4-12s 97-288: Mikey asleep, JJ shakes him, both look around, look at camera ? -------------
 # 2a (97-150): JJ leans over sleeping Mikey and shakes him
-JJ_SH = (-0.05, -0.55, 0)
+JJ_SH = (-0.15, -0.55, 0)
 for f in range(97, 151):
     shaking = f >= 112
     jit = 0.05*math.sin(f*1.7) if shaking else 0
@@ -616,7 +616,7 @@ for f in range(97, 151):
 face(JJ, "angry", 97); face(JJ, "determined", 112); look(JJ, 97, 0.4, 0)
 shot("2a_shake", 97, 150, PK([(97, (3.6, -1.95, 1.7), (0.35, -0.45, 0.8)), (150, (3.35, -1.75, 1.65), (0.35, -0.45, 0.8))]), lens=28)
 # 2b (151-190): CU Mikey, eyes snap open, shock
-hold(MK, 151, 190, MK_LIE, root_rot=LYING(180), rarm=(0, 18), larm=(0, 18))
+hold(MK, 151, 190, MK_LIE, root_rot=LYING(180), rarm=(0, 3), larm=(0, 3))
 eyes(MK, 160, True); eyes(MK, 162, False); face(MK, "neutral", 151); face(MK, "shock", 163); look(MK, 163, 0, -0.4); look(MK, 175, 0, 0.4)
 shot("2b_mikey_wakes", 151, 190, PK([(151, (0.8, -0.79, 0.98), (0.8, -1.29, 0.3)), (190, (0.8, -0.74, 1.05), (0.8, -1.29, 0.3))]), lens=36, fstop=8, shake=[(163, 170, 0.03)])
 hold(JJ, 151, 190, JJ_SH, 105, lean=10, rarm=(20, 8), larm=(20, 8), relb=30, lelb=30)
@@ -682,7 +682,7 @@ key(FIN, 336, loc=(8, 8, WL-2)); key(SHADOW, 336, loc=(8, 8, WL-2)); key(FIN, 57
 show(FIN, 337, 576); show(SHADOW, 337, 576)
 for o in FIN.children: show(o, 337, 576)
 splash(366, (6.0, 2.0), 0.6)
-shot("3b_swim_fin", 337, 400, PK([(337, (8.6, -2.7, 0.55), (4.5, 0.2, 0.0)), (400, (8.2, -2.5, 0.5), (4.8, 0.0, -0.1))]), lens=30)
+shot("3b_swim_fin", 337, 400, PK([(337, (8.6, -2.7, 0.55), (4.5, 0.2, 0.0)), (400, (8.2, -2.5, 0.5), (4.8, 0.0, -0.3))]), lens=30)
 # 3c (401-436): CU Mikey hears something, pupils first, then turns his head back -> sees the fin
 HK3C = [(401, (0, 0, 0)), (411, (0, 0, 0)), (416, (0, 35, 0)), (422, (0, 35, 0)), (426, (-8, 0, 0))]
 for f in range(401, 441):
@@ -699,9 +699,9 @@ shot("3d_scream", 437, 470, PK([(437, (6.4, -3.75, -0.3), (5.05, -0.92, -0.55)),
 # 3e (471-530): Mikey rockets out of the water and lands in JJ's arms
 JJC = (0.05, -0.5, 0)   # JJ catching spot
 ycatch = 8
-CARRY_ROT = orient((-1, 0.15, 0.25), (0.05, -0.55, 0.83))
+CARRY_ROT = orient((-1, 0.1, 0.35), (0.0, -0.7, 0.7))
 def carry_root(jp):
-    U = Vector((-1, 0.15, 0.25)).normalized()
+    U = Vector((-1, 0.1, 0.35)).normalized()
     hips = Vector((jp[0] + 0.12, jp[1] - 0.55, 1.38))
     return tuple(hips - U*0.732)
 CR = carry_root(JJC)
@@ -716,7 +716,7 @@ for f in range(471, 499):
     rr = q0.slerp(q1, ease(t)).to_euler("XYZ", prev) if prev else q0.slerp(q1, ease(t)).to_euler("XYZ"); prev = rr
     Pz(MK, f, p, 0, root_rot=rr, rarm=(150, 40), larm=(150, 40), relb=20, lelb=20, rleg=10, lleg=0, rknee=50, lknee=40)
 splash(477, (5.05, -0.92), 1.3)
-CARRY_MK = dict(rarm=(60, 30), larm=(75, 20), relb=60, lelb=50, rleg=5, lleg=0, rknee=60, lknee=50, head=(-10, 0, 0))
+CARRY_MK = dict(rarm=(20, 10), larm=(30, 10), relb=80, lelb=80, rleg=5, lleg=0, rknee=85, lknee=80, head=(-10, 0, 0))
 for f in range(499, 577):
     tremble = 0.012*math.sin(f*3.1)
     Pz(MK, f, (CR[0]+tremble, CR[1], CR[2] + (0.0 if f > 502 else -0.06*(503-f)/4)), 0, root_rot=CARRY_ROT, **CARRY_MK)
@@ -746,11 +746,11 @@ for f in range(577, 621):
         if hit < f <= hit+4: t = ease((f-hit)/4); raise_, elb, lean = lerp(70, 30, t), lerp(15, 25, t), lerp(12, 4, t)
     Pz(JJ, f, JJ_CHOP, 180, rarm=(raise_, 6), larm=(20, 10), relb=elb, lelb=20, rleg=8, lleg=-6, head=(4, 0, 0), lean=lean)
 face(JJ, "determined", 577); look(JJ, 577, 0, 0)
-hold(MK, 577, 620, (-1.05, -0.95, 0), yaw_to((-1.05, -0.95), (2.4, -0.75), 0), rarm=(20, 10), larm=(20, 10), relb=70, lelb=70, head=(-8, 0, 0))
+hold(MK, 577, 620, (1.1, -1.0, 0), yaw_to((1.1, -1.0), (0.0, -0.15), 0), rarm=(20, 10), larm=(20, 10), relb=70, lelb=70, head=(-8, 0, 0))
 face(MK, "happy", 577); look(MK, 577, 0, 0.5); blinks(MK, 577, 620, seed=8)
 for hit in (590, 603, 616):
     particles(hit, (0.0, 0.5, 1.0), n=6, up=(1.5, 3), spread=1.0, size=0.08, mat=blockmat("oak_log.png", os.path.join(T, "oak_log.png")), life=12, g=9, floor=0)
-shot("4a_chop", 577, 620, PK([(577, (2.45, -0.8, 1.55), (0.0, 0.2, 1.2)), (620, (2.3, -0.68, 1.5), (0.0, 0.2, 1.25))]), lens=30, shake=[(590, 593, 0.02), (603, 606, 0.02), (616, 619, 0.03)])
+shot("4a_chop", 577, 620, PK([(577, (2.3, 0.9, 1.5), (0.1, 0.15, 1.25)), (620, (2.2, 0.85, 1.5), (0.1, 0.15, 1.28))]), lens=30, shake=[(590, 593, 0.02), (603, 606, 0.02), (616, 619, 0.03)])
 # 4b (621-650): tree pops into log items that fly to JJ
 for i, o in enumerate(I1_TREE): popout(o, 622 + (i % 5))
 LOGS = []
@@ -765,7 +765,7 @@ for i in range(6):
 particles(622, (0, 1.0, 3.8), n=24, up=(1, 3), spread=2.5, size=0.16, mat=blockmat("oak_leaves_t.png", os.path.join(T, "oak_leaves_t.png"), alpha=True), life=22, g=6, floor=WL)
 for f in range(621, 651):
     t = ease((f-621)/6)
-    Pz(JJ, f, JJ_CHOP, lerp(180, yaw_to(JJ_CHOP, (-0.6, -5.2), 0), ease((f-630)/8)), rarm=(lerp(30, 150, ease((f-640)/5)), 25), larm=(lerp(20, 150, ease((f-640)/5)), 25),
+    Pz(JJ, f, JJ_CHOP, lerp(180, yaw_to(JJ_CHOP, (-0.6, -5.2), 0), ease((f-630)/8)), rarm=(lerp(30, 150, ease((f-640)/5)), lerp(25, -25, ease((f-640)/5))), larm=(lerp(20, 150, ease((f-640)/5)), lerp(25, -25, ease((f-640)/5))),
        relb=20, lelb=20, head=(-15, 0, 0))
 face(JJ, "shock", 622); face(JJ, "happy", 640); look(JJ, 622, -0.6, 0); look(JJ, 640, 0, 0)
 hold(MK, 621, 650, (1.05, -1.0, 0), -20, rarm=(30, 30), larm=(30, 30), relb=40, lelb=40, head=(-25, 0, 0))
@@ -777,7 +777,7 @@ sparkle(641, (JJ_CHOP[0]-0.2, JJ_CHOP[1]-0.4, 1.3), n=10)
 for f in range(651, 681):
     Pz(JJ, f, JJ_CHOP, yaw_to(JJ_CHOP, (-0.35, -2.45), 0), rarm=(150, -20), larm=(20, 10), relb=20, lelb=20, head=(-6, 0, 0))
 face(JJ, "happy", 651); look(JJ, 651, -0.6, 0.4); look(JJ, 668, 0, 0)
-key(PLANK_H, 651, scale=0.01); key(PLANK_H, 655, scale=1.2); key(PLANK_H, 658, scale=1.0)
+PS0 = PLANK_H.scale.copy(); key(PLANK_H, 651, scale=tuple(PS0*0.01)); key(PLANK_H, 655, scale=tuple(PS0*1.2)); key(PLANK_H, 658, scale=tuple(PS0))
 sparkle(655, (-0.45, -0.45, 2.3), n=8, mat=gold_m, up=(0.3, 0.9))
 shot("4c_craft_cu", 651, 680, PK([(651, (-0.35, -2.6, 1.75), (0.1, -0.3, 1.65)), (680, (-0.3, -2.4, 1.75), (0.1, -0.3, 1.68))]), lens=34, fstop=8)
 # 4d (681-730): high angle, raft slabs pop in one by one, JJ places them from the east edge
@@ -799,9 +799,9 @@ CAM4E = (3.9, -4.6, 1.3)
 for f in range(731, 761):
     Pz(JJ, f, JJ_RAFT, yaw_to(JJ_RAFT, CAM4E, 10), rarm=(20, 15) if f < 745 else (155, -25), larm=(20, 15), relb=30 if f < 745 else 10, lelb=30, head=(-8, 0, 0), squash=0.95 if f in (745, 746) else 1)
 face(JJ, "smug", 731); look(JJ, 731, 0, 0); face(JJ, "happy", 745)
-hold(MK, 731, 760, (0.45, -0.3, 0), yaw_to((0.45, -0.3), (3.9, -4.6), 15), rarm=(20, 10), larm=(20, 10), relb=60, lelb=60)
+hold(MK, 731, 760, (0.9, 0.6, 0), yaw_to((0.9, 0.6), (3.9, -4.6), 15), rarm=(20, 10), larm=(20, 10), relb=60, lelb=60)
 face(MK, "happy", 731)
-shot("4e_proud", 731, 760, PK([(731, CAM4E, (2.9, -0.1, 0.3)), (760, (3.8, -4.2, 1.2), (2.9, -0.1, 0.35))]), lens=32, fstop=9)
+shot("4e_proud", 731, 760, PK([(731, CAM4E, (2.9, -0.1, 0.6)), (760, (3.8, -4.2, 1.2), (2.9, -0.1, 0.65))]), lens=32, fstop=9)
 # 4f (761-790): Mikey runs and jumps onto the raft - it breaks, both splash
 for f in range(761, 768): run(MK, f, (lerp(0.45, 0.95, (f-761)/7), -0.35, 0), 90, period=8, amp=50, lean=16)
 Pz(MK, 768, (1.0, -0.35, 0), 90, rarm=(-30, 10), larm=(-30, 10), rknee=50, lknee=50, lean=25, squash=0.88)
@@ -832,11 +832,11 @@ for f in range(783, 791):
 splash(784, (3.5, 0.0), 1.5); splash(785, (2.35, -0.35), 1.2, seed=99)
 shot("4f_raft_breaks", 761, 790, PK([(761, (1.6, -6.4, 2.0), (1.9, -0.3, 0.5)), (790, (2.0, -6.0, 1.7), (2.8, -0.2, 0.0))]), lens=26, shake=[(783, 790, 0.05)])
 # 4g (791-850): both bobbing in the water, wet; Mikey sheepish, JJ glares at him
-CAM4G = (2.9, -4.2, 0.4); CAM4H = (3.75, -1.85)
-JW = (3.45, -0.1); MW = (2.35, -0.45)
+CAM4G = (2.9, -4.2, 0.4); CAM4H = (4.35, -1.9)
+JW = (3.45, -0.1); MW = (2.0, -0.5)
 for f in range(791, 913):
     b = 0.04*math.sin(f*0.25)
-    Pz(JJ, f, (JW[0], JW[1], SWIM_Z + b), yaw_to(JW, CAM4G, 15 if f < 815 else -20) if f < 851 else yaw_to(JW, CAM4H, 0), rarm=(20, 30), larm=(20, 30), relb=30, lelb=30, rknee=20, lknee=20,
+    Pz(JJ, f, (JW[0], JW[1], SWIM_Z + b), yaw_to(JW, CAM4G, 15 if f < 815 else -20) if f < 851 else yaw_to(JW, CAM4H, 0), rarm=(20, 10), larm=(20, 10), relb=30, lelb=30, rknee=20, lknee=20,
        head=(0, 0 if f < 815 else -25, 0) if f < 851 else (-4, 0, 0))
     Pz(MK, f, (MW[0], MW[1], SWIM_Z + 0.04*math.sin(f*0.25+1)), yaw_to(MW, CAM4G, -10), rarm=(40, 40), larm=(40, 40), relb=30, lelb=30, rknee=20, lknee=20,
        head=(0, 0, 8))
@@ -846,8 +846,8 @@ shot("4g_wet", 791, 850, PK([(791, CAM4G, (2.9, -0.4, -0.75)), (850, (2.9, -3.8,
 # 4h (851-912): CU JJ angry (anger mark in post), shake
 face(JJ, "angry", 851); look(JJ, 851, 0, 0); blink(JJ, 880)
 face(MK, "happy", 851)
-shot("4h_angry_cu", 851, 912, PK([(851, (3.8, -2.1, -0.55), (3.45, -0.1, -0.8)), (855, (3.77, -1.88, -0.58), (3.45, -0.1, -0.8)), (912, (3.75, -1.85, -0.58), (3.45, -0.1, -0.8))]),
-     lens=34, fstop=9, shake=[(852, 864, 0.035)])
+shot("4h_angry_cu", 851, 912, PK([(851, (4.45, -2.15, -0.55), (3.45, -0.1, -0.8)), (855, (4.38, -1.95, -0.58), (3.45, -0.1, -0.8)), (912, (4.35, -1.9, -0.58), (3.45, -0.1, -0.8))]),
+     lens=40, fstop=9, shake=[(852, 864, 0.035)])
 
 # ---- S5 38-52s 913-1248: sunset -> night, the low point -----------------------------------------
 JS = (-0.45, -1.25, SIT_Z); MS = (0.45, -1.25, SIT_Z)
@@ -872,12 +872,12 @@ for f in range(1121, 1191, 6):
     sitk(MK, f, (MS[0], MS[1], SIT_Z + 0.015*math.sin(f*0.9)), -8, head=(8, 0, 6))
 sitk(JJ, 1121, JS, 0, head=(10, -25, 0)); sitk(JJ, 1190, JS, 0, head=(10, -25, 0))
 face(MK, "cry", 1121); look(MK, 1121, 0.3, 0); blink(MK, 1150); blink(MK, 1176)
-shot("5c_mikey_cries", 1121, 1190, PK([(1121, (0.65, -3.4, 1.25), (0.25, -1.25, 1.05)), (1190, (0.55, -3.05, 1.22), (0.25, -1.25, 1.06))]), lens=38, fstop=8)
+shot("5c_mikey_cries", 1121, 1190, PK([(1121, (0.4, -4.0, 1.25), (0.12, -1.25, 1.05)), (1190, (0.35, -3.65, 1.22), (0.15, -1.25, 1.06))]), lens=38, fstop=8)
 # 5d (1191-1248): CU JJ sad, looks at Mikey, then down at the water
 sitk(JJ, 1191, JS, 8, head=(8, -28, 0)); sitk(JJ, 1215, JS, 8, head=(8, -28, 0)); sitk(JJ, 1225, JS, 8, head=(16, 5, 0)); sitk(JJ, 1248, JS, 8, head=(16, 5, 0))
 sitk(MK, 1191, MS, -8, head=(15, 0, 6)); sitk(MK, 1248, MS, -8, head=(15, 0, 6))
 face(JJ, "sad", 1191); look(JJ, 1191, 0, -0.6); look(JJ, 1219, 0.7, 0); blink(JJ, 1206)
-shot("5d_jj_sad", 1191, 1248, PK([(1191, (-0.65, -3.4, 1.25), (-0.25, -1.25, 1.05)), (1248, (-0.55, -3.05, 1.22), (-0.25, -1.25, 1.06))]), lens=38, fstop=8)
+shot("5d_jj_sad", 1191, 1248, PK([(1191, (-0.4, -4.0, 1.25), (-0.12, -1.25, 1.05)), (1248, (-0.35, -3.65, 1.22), (-0.15, -1.25, 1.06))]), lens=38, fstop=8)
 
 # ---- S6 52-66s 1249-1584: the idea - fish jumps, JJ builds a boat ------------------------------
 FJ0 = (-3.9, -2.5); FJ1 = (-2.7, -3.1)
@@ -895,7 +895,7 @@ shot("6a_fish", 1249, 1290, PK([(1249, (-3.4, -7.0, 0.7), (-1.0, -2.6, 0.4)), (1
 # 6b (1291-1330): ECU JJ - eyes widen, idea (bulb in post)
 sitk(JJ, 1291, JS, 10, head=(-5, 0, 0)); sitk(JJ, 1330, JS, 10, head=(-8, 0, 0))
 face(JJ, "neutral", 1291); face(JJ, "shock", 1298); face(JJ, "happy", 1312); look(JJ, 1291, 0, 0)
-shot("6b_idea", 1291, 1330, PK([(1291, (-0.95, -2.45, 1.2), (-0.55, -1.25, 1.12)), (1298, (-0.9, -2.25, 1.2), (-0.55, -1.25, 1.12)), (1330, (-0.88, -2.2, 1.2), (-0.55, -1.25, 1.12))]),
+shot("6b_idea", 1291, 1330, PK([(1291, (-1.25, -2.4, 1.2), (-0.65, -1.25, 1.12)), (1298, (-1.2, -2.22, 1.2), (-0.65, -1.25, 1.12)), (1330, (-1.18, -2.18, 1.2), (-0.65, -1.25, 1.12))]),
      lens=34, fstop=8, shake=[(1298, 1304, 0.02)])
 # 6c (1331-1380): low heroic angle; JJ stands determined, the floating planks fly to him; level-up sparkle
 JJH = (-0.2, -0.9, 0)
@@ -944,9 +944,9 @@ for f in range(1471, 1585):
     else:   # high five
         u = ease((f-1544)/5)
         Pz(JJ, f, (J1[0], -0.9, 0), yaw_to((J1[0], -0.9), (0.4, -5.0), 10) + 25*ease((f-1533)/6) - 25*ease((f-1562)/6),
-           rarm=(10, 8), larm=(lerp(10, 150, u), lerp(10, 32, u)), relb=12, lelb=lerp(12, 10, u), head=(-5, 0, 0))
+           rarm=(10, 8), larm=(lerp(10, 140, u), lerp(10, -45, u)), relb=12, lelb=lerp(12, 10, u), head=(-5, 0, 0))
         Pz(MK, f, (M1[0], -0.9, 0), yaw_to((M1[0], -0.9), (0.4, -5.0), -10) - 25*ease((f-1533)/6) + 25*ease((f-1562)/6),
-           larm=(10, 8), rarm=(lerp(10, 150, u), lerp(10, 32, u)), lelb=12, relb=lerp(12, 10, u), head=(-5, 0, 0))
+           larm=(10, 8), rarm=(lerp(10, 140, u), lerp(10, -45, u)), lelb=12, relb=lerp(12, 10, u), head=(-5, 0, 0))
 face(JJ, "happy", 1471); face(MK, "happy", 1471); look(JJ, 1471, 0, 0); look(MK, 1471, 0, 0)
 look(JJ, 1531, 0, -0.8); look(MK, 1531, 0, 0.8); look(JJ, 1560, 0, 0); look(MK, 1560, 0, 0)
 sparkle(1549, (0.0, -0.9, 2.35), n=14, mat=gold_m, up=(0.5, 1.5))
@@ -1036,7 +1036,7 @@ for c in (JJ, MK):
     face(c, "shock", 2071); look(c, 2071, 0, 0)
 blink(JJ, 2002); blink(MK, 2010); blink(JJ, 2110); blink(MK, 2122)
 splash(1955, (-0.2, I2Y + 2.0), 0.6); splash(1960, (0.2, I2Y + 2.4), 0.5, seed=5)
-shot("8a_arrive", 1921, 1990, PK([(1921, (6.2, I2Y + 4.0, 2.0), (0, I2Y + 5.0, 0.0)), (1952, (5.4, I2Y + 4.2, 2.0), (0, I2Y + 2.6, 0.4)), (1990, (4.6, I2Y + 4.6, 2.0), (0, I2Y + 1.0, 1.0))]), lens=30)
+shot("8a_arrive", 1921, 1990, PK([(1921, (6.2, I2Y + 4.0, 2.0), (0, I2Y + 5.0, 0.0)), (1952, (5.4, I2Y + 4.2, 2.0), (0, I2Y + 2.6, 0.4)), (1990, (2.0, I2Y + 5.4, 1.9), (0, I2Y + 0.85, 1.0))]), lens=30)
 def pullback(f):
     t = (f-1991)/79; e = 1 - (1-t)**2.2
     return ((lerp(0, 2.0, e), lerp(I2Y + 4.6, I2Y + 19.0, e), lerp(1.7, 12.5, e)), (0, lerp(I2Y + 0.8, I2Y + 0.4, e), lerp(1.4, 0.0, e)))
