@@ -343,14 +343,14 @@ for f in range(111, 241):
                  arms=((95, 5), (-40, 8), 80, 60))
     elif f <= 168:  # impact squash against the trunk
         t = (f-165)/3
-        pose(MK, f, (x, 0.5, 0.0), lerp(90, 70, t), rarm=(150, 30), larm=(150, 30), relb=10, lelb=10, head=(-5, -55, 0), lean=-20, squash=lerp(0.72, 1.0, t))
+        pose(MK, f, (x, 0.5, 0.0), lerp(90, 45, t), rarm=(70, 55), larm=(70, 55), relb=10, lelb=10, head=(-5, -40, 0), lean=-20, squash=lerp(0.72, 1.0, t))
     else:
         t = ease((f-168)/9)          # drop onto the bottom, turning to face the camera
         hop = 0.18*math.sin(math.pi*min(1, (f-168)/6)) if f < 174 else 0.0
         sob = 0.03*math.sin((f-178)*1.3) if f >= 178 else 0.0
-        pose(MK, f, (x, 0.5, lerp(0, -0.62, t) + hop + sob), lerp(70, 10, t),
-             rarm=(lerp(150, 25, t), lerp(30, 30, t)), larm=(lerp(150, 25, t), lerp(30, 30, t)), relb=lerp(10, 40, t), lelb=lerp(10, 40, t),
-             rleg=lerp(0, 88, t), lleg=lerp(0, 80, t), rknee=lerp(0, 10, t), lknee=lerp(0, 18, t), head=(lerp(-5, -12, t), lerp(-55, 0, t), 6 if f >= 178 else 0),
+        pose(MK, f, (x, 0.5, lerp(0, -0.62, t) + hop + sob), lerp(45, 10, t),
+             rarm=(lerp(70, 25, t), lerp(55, 30, t)), larm=(lerp(70, 25, t), lerp(55, 30, t)), relb=lerp(10, 40, t), lelb=lerp(10, 40, t),
+             rleg=lerp(0, 88, t), lleg=lerp(0, 80, t), rknee=lerp(0, 10, t), lknee=lerp(0, 18, t), head=(lerp(-5, -12, t), lerp(-40, 0, t), 6 if f >= 178 else 0),
              lean=lerp(-20, 0, t), squash=1.0 if f != 175 else 0.9)
 face(MK, "happy", 111); face(MK, "smug", 140); face(MK, "hurt", 165); face(MK, "cry", 178); look(MK, 140, 0, 0.7); look(MK, 165, 0, 0)
 for f in range(166, 201):
