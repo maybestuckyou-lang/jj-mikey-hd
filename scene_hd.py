@@ -46,7 +46,8 @@ def tex_mat(name, path, tint=None, alpha=False, emit=0.0):
 def flat_mat(name, rgb, emit=0.0, alpha=1.0):
     m = bpy.data.materials.new(name); m.use_nodes = True
     b = m.node_tree.nodes["Principled BSDF"]
-    b.inputs["Base Color"].default_value = (*rgb, 1); b.inputs["Roughness"].default_value = 0.6
+    b.inputs["Base Color"].default_value = (*rgb, 1); b.inputs["Roughness"].default_value = 1.0
+    b.inputs["Specular IOR Level"].default_value = 0.0
     if emit: b.inputs["Emission Color"].default_value = (*rgb, 1); b.inputs["Emission Strength"].default_value = emit
     if alpha < 1: b.inputs["Alpha"].default_value = alpha
     return m
@@ -428,12 +429,10 @@ r.resolution_x = 1080; r.resolution_y = 1920; r.resolution_percentage = RES
 try: r.image_settings.media_type = "IMAGE"
 except Exception: pass
 r.image_settings.file_format = "PNG"
-sc.view_settings.view_transform = "AgX" if "AgX" in [i.identifier for i in sc.view_settings.bl_rna.properties["view_transform"].enum_items] else "Standard"
-try: sc.view_settings.look = "AgX - Medium High Contrast"
-except Exception:
-    try: sc.view_settings.look = "Medium High Contrast"
-    except Exception: pass
-sc.view_settings.exposure = 0.0 if ENGINE == 'EEVEE' else -0.9
+sc.view_settings.view_transform = "Standard"
+try: sc.view_settings.look = "Medium High Contrast"
+except Exception: print("look not set")
+sc.view_settings.exposure = -0.25 if ENGINE == 'EEVEE' else -0.7
 if ENGINE == "EEVEE":
     r.engine = "BLENDER_EEVEE"
     e = sc.eevee; e.taa_render_samples = SAMPLES
@@ -454,6 +453,31 @@ else:
 r.filepath = os.path.join(OUT, "f_")
 os.makedirs(OUT, exist_ok=True)
 
+if arg("--facetest"):
+    kinds = list(EXPR.keys()) + ["blink"]
+    for i, k in enumerate(kinds):
+        f = 1000 + i*3
+        pose(JJ, f, (-0.32, -3.0, 0), 0); pose(MK, f, (0.32, -3.0, 0), 0)
+        if k == "blink":
+            face(JJ, "neutral", f); face(MK, "neutral", f)
+            for c in (JJ, MK): pkey(c.P["Eye_Open"], f-1, loc=(0, 0, 0)); pkey(c.P["Eye_Open"], f, loc=(2, 0, 0)); pkey(c.P["Eye_Open"], f+1, loc=(0, 0, 0))
+        else:
+            face(JJ, k, f); face(MK, k, f)
+        look(JJ, f, 0, 0); look(MK, f, 0, 0)
+        key(DIA, f, hide=True)
+    for idb in list(bpy.data.objects):
+        for act in actions_of(idb):
+            for fc in fcurves(act):
+                p = fc.data_path
+                if p.startswith("hide") or any(kk in p for kk in FACEBONES) or ("brow" in idb.name or "tear" in idb.name):
+                    if "Eye_Open" in p: continue
+                    for kp in fc.keyframe_points: kp.interpolation = "CONSTANT"
+    fc_ = bpy.data.cameras.new("fcam"); fc_.lens = 50; fc_.sensor_fit = "VERTICAL"; fc_.sensor_height = 24
+    fo = bpy.data.objects.new("fcam", fc_); sc.collection.objects.link(fo); fo.location = (0, -5.0, 1.68); fo.rotation_euler = (R(90), 0, 0)
+    sc.timeline_markers.clear(); sc.camera = fo; r.resolution_x = 1080; r.resolution_y = 540
+    for i, k in enumerate(kinds):
+        sc.frame_set(1000 + i*3); r.filepath = os.path.join(OUT, f"face_{i}_{k}.png"); bpy.ops.render.render(write_still=True)
+    print("SCENE_DONE"); sys.exit(0)
 if arg("--save"): bpy.ops.wm.save_as_mainfile(filepath=arg("--save"))
 stills = arg("--stills"); frames = arg("--frames", 2)
 if stills:
