@@ -1054,9 +1054,9 @@ F_GRAB2 = 1879; F_ROW2 = 1884       # grabs them again, rows hard
 F_REL2 = 1961; F_BUMP = 1966        # ships the oars, glides, bumps the island
 JBOW = (-0.3, -0.56); MROW = (0.0, 0.30)
 CAMI = (2.2, I2Y - 1.0, 1.25)
-JL = (-0.55, I2Y + 1.1, 0); ML = (0.55, I2Y + 1.1, 0)
+JL = (-0.4, I2Y + 0.45, 0); ML = (0.38, I2Y + 1.25, 0)   # spread across the landing/reveal view so neither hides the other
 BY = I2Y + 2.85
-CAMK = (0.0, I2Y + 3.5, 1.72)
+CAMK = (0.0, I2Y + 3.6, 1.72)
 
 def row_state(f):
     """-> (phase u or None, grip 0..1, mode)"""
@@ -1119,11 +1119,12 @@ def jj_boat_pose(f):
     if f <= 1840:  # spots the tree top -> points ahead
         t = ease((f - 1800)/6)
         return dict(rarm=(lerp(28, 95, t), lerp(12, 5, t)), relb=lerp(55, 5, t), larm=(28, 12), lelb=55, lean=8, head=(-8, 0, 0))
-    if f < F_GRAB2: return dict(CHEER_B)                  # both cheer
+    JCH = dict(rarm=(155, -40), relb=8, larm=(65, 35), lelb=75, lean=0, head=(-10, 0, 0))   # his arm on Mikey's side stays low so it never crosses Mikey's face
+    if f < F_GRAB2: return dict(JCH)                     # both cheer
     if f < F_REL2:  # pumps his fists: go go go! (the non-rower may cheer while Mikey rows)
         up = (f // 7) % 2 == 0   # both arms stay high and outward (never across his face); elbows pump alternately
-        return dict(rarm=(155, -40), larm=(155, -40), relb=8 if up else 55, lelb=55 if up else 8, lean=4, head=(-8, 0, 0))
-    return dict(CHEER_B)
+        return dict(rarm=(155, -40), relb=8 if up else 55, larm=(65 if up else 40, 35), lelb=75 if up else 95, lean=4, head=(-8, 0, 0))
+    return dict(JCH)
 
 def key_boat_section():
     for f in range(1585, 2161):
@@ -1330,14 +1331,14 @@ for c in (JJ, MK):
 blink(JJ, 2010); blink(MK, 2018); blink(JJ, 2125); blink(MK, 2137)
 splash(F_BUMP, (0.0, BY - 1.35), 0.5, seed=41)
 splash(1970, (-0.3, I2Y + 2.0), 0.35, seed=42); splash(1980, (0.2, I2Y + 2.4), 0.35, seed=43)
-shot("8b_landing", 1951, 2010, PK([(1951, (2.2, I2Y - 1.0, 1.05), (0.0, I2Y + 2.8, 0.35)), (1982, (2.2, I2Y - 1.0, 1.2), (0.0, I2Y + 1.6, 0.95)),
-                                    (2010, (2.15, I2Y - 0.95, 1.25), (0.0, I2Y + 1.1, 1.1))]), lens=24)
+shot("8b_landing", 1951, 2010, PK([(1951, (2.2, I2Y - 1.0, 1.05), (0.0, I2Y + 2.8, 0.35)), (1982, (2.2, I2Y - 1.0, 1.2), (0.0, I2Y + 1.3, 0.95)),
+                                    (2010, (2.15, I2Y - 0.95, 1.25), (0.0, I2Y + 0.85, 1.1))]), lens=24)
 def reveal(f):
     t = (f - 2011)/79; e = 1 - (1 - t)**2.2
-    a = R(lerp(-46, 62, e)); r_ = lerp(4.2, 22, e)
-    return ((r_*math.cos(a), I2Y + r_*math.sin(a), lerp(1.5, 15, e)), (0.0, lerp(I2Y + 1.1, I2Y - 0.1, e), lerp(1.2, 0.2, e)))
+    a = R(lerp(-20, 62, e)); r_ = lerp(4.0, 22, e)
+    return ((r_*math.cos(a), I2Y + r_*math.sin(a), lerp(1.5, 15, e)), (0.0, lerp(I2Y + 0.85, I2Y - 0.1, e), lerp(1.2, 0.2, e)))
 shot("8c_reveal", 2011, 2090, reveal, lens=30)
-shot("8d_punch", 2091, 2160, PK([(2091, CAMK, (0.0, I2Y + 1.12, 1.62)), (2160, (0.0, I2Y + 3.4, 1.72), (0.0, I2Y + 1.12, 1.62))]), lens=[(2091, 26), (2095, 40), (2160, 41)],
+shot("8d_punch", 2091, 2160, PK([(2091, CAMK, (0.0, I2Y + 0.85, 1.62)), (2160, (0.0, I2Y + 3.4, 1.72), (0.0, I2Y + 0.85, 1.62))]), lens=[(2091, 26), (2095, 40), (2160, 41)],
      fstop=9, shake=[(2091, 2102, 0.04)])
 # clouds would show through the mist: hidden from the first misty shot until the punch
 for o in CLOUDS: key(o, 1, hide=False); key(o, 1681, hide=True); key(o, 2091, hide=False)
