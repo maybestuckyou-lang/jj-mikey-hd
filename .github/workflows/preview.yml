@@ -1,0 +1,34 @@
+name: preview
+# Inspect the rig / render preview stills with Blender 5 (x86_64). Results uploaded as artifact "out".
+on:
+  workflow_dispatch:
+    inputs:
+      script: {default: "inspect_rig.py", description: "python script run inside blender"}
+      args: {default: "", description: "args after --"}
+      blend: {default: "", description: "optional .blend to open first"}
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: deps
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libxkbcommon0 libsm6 libegl1 libegl-mesa0 libgl1-mesa-dri mesa-vulkan-drivers libvulkan1 > /dev/null
+          pip install -q pillow
+      - uses: actions/cache@v4
+        with: {path: blender, key: blender-5.0.1-x64}
+      - name: blender
+        run: |
+          if [ ! -x blender/blender ]; then
+            curl -sL https://download.blender.org/release/Blender5.0/blender-5.0.1-linux-x64.tar.xz | tar xJ
+            mv blender-5.0.1-linux-x64 blender
+          fi
+          unzip -oq rig/R-G_MC_Rig_v1.0.zip -d rig/
+      - run: python fetch_tex.py
+      - name: run
+        run: |
+          mkdir -p out
+          ./blender/blender -b ${{ inputs.blend }} --python ${{ inputs.script }} -- ${{ inputs.args }} 2>&1 | tee out/log.txt | grep -vE "^Fra:.*(Synchron|Updating|Loading)" | tail -300
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: out, path: out/, retention-days: 5}
