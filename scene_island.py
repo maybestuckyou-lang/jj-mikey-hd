@@ -408,6 +408,15 @@ class Char:
             self.brow[s] = self._headbox(f"{name}_brow{s}", (x, -0.2603, 1.678 + (0.061*eye_h)/2 + 0.018 - 0.061*eye_dy), (0.12, 0.006, 0.022), bm_)
             self.tear[s] = self._headbox(f"{name}_tear{s}", (x - 0.02*(1 if s == "R" else -1), -0.2606, 1.60), (0.045, 0.006, 0.11), tm_)
             self.tear[s].scale = (1, 1, 0.001); self.tear[s].hide_render = True
+        # v2: animated tear drops (3 per eye) that slide down the cheek and drip off the chin
+        dm_ = flat_mat(name+"_tear_drop", srgb("e4f8ff"), emit=1.6)
+        self.drops = {}
+        for s, x in (("R", -0.115), ("L", 0.115)):
+            self.drops[s] = []
+            for i in range(3):
+                d = self._headbox(f"{name}_tear_drop{s}{i}", (x - 0.02*(1 if s == "R" else -1), -0.272, 1.635), (0.052, 0.012, 0.064), dm_)
+                d.scale = (0.001, 0.001, 0.001); d.hide_render = True
+                self.drops[s].append(d)
         for s in ("R", "L"):
             pb = self.P[f"{s}_Eye"]; pb.scale = (eye_h, 1, 1); pb.location = (eye_dy, 0, 0)
         # which head-bone axis points out of the face (rest pose, character faces -Y)
@@ -432,6 +441,7 @@ class Char:
         mb = flat_mat("pb", (1, 1, 1))
         self.brow = {s: box(f"{name}_brow{s}", (0, 0, 0), (0.01, 0.01, 0.01), mb) for s in "RL"}
         self.tear = {s: box(f"{name}_tear{s}", (0, 0, 0), (0.01, 0.01, 0.01), mb) for s in "RL"}
+        self.drops = {s: [box(f"{name}_tear_drop{s}{i}", (0, 0, 0), (0.01, 0.01, 0.01), mb) for i in range(3)] for s in "RL"}
         self.eye_h = 1; self.eye_dy = 0; self.pup = (1, 1); self.lipb = (1, 1); self.fwd_axis = (0, 1)
 
     def _headbox(self, n, center_w, size, mat):
@@ -496,6 +506,7 @@ EXPR = {
     "hurt":    ((0.4, 1.2), 0.8, (0.6, 0), 0.6, (1.5, 1.2, 0.3), (0.0, 18), 0),
     "sad":     ((1.0, 1.0), 1.05, (0.3, -18), 0.15, (0.75, 1.0, 0.0), (0.028, -20), 0),
     "determined": ((1.0, 1.0), 0.95, (0.32, 14), 0.12, (0.7, 1.6, 0.0), (-0.008, 16), 0),
+    "joy":     ((1.15, 1.08), 1.05, (-0.1, 0), 0.08, (1.7, 1.9, 0.0), (0.04, -10), 0),
 }
 def face(c, kind, f):
     if MOCK: return
@@ -511,6 +522,22 @@ def face(c, kind, f):
         key(c.tear[s], f, scale=(1, 1, 1.0 if tears else 0.001), hide=not tears)
     pkey(P["Pupils_Position"], f, scale=(pup*c.pup[0], 1, pup*c.pup[1]))
     pkey(P["Lip"], f, scale=(lip[0]*c.lipb[0], 1, lip[1]*c.lipb[1]), loc=(lip[2], 0, 0))
+def tear_stream(c, f0, f1, period=24):
+    """looping tear drops: each slides from the lower eyelid down the cheek (accelerating), then drips off the chin"""
+    for s in ("R", "L"):
+        for i, d in enumerate(c.drops[s]):
+            key(d, 1, hide=True, scale=0.001); key(d, f0-1, hide=True, scale=0.001); key(d, f0, hide=False)
+            off = i*period//3 + (period//6 if s == "L" else 0)
+            for f in range(f0, f1+1):
+                u = ((f - f0 + off) % period)/period
+                if u < 0.72:   # slide down the cheek
+                    v = u/0.72; dz = -0.175*(v**1.5); dy = 0.0
+                    sc_ = (1.0, 1.0, 0.75 + 0.6*v) if v > 0.06 else (0.5, 1.0, 0.5)
+                else:          # drip off the chin and fall
+                    v = (u-0.72)/0.28; dz = -0.175 - 0.32*v*v - 0.05*v; dy = -0.05*v
+                    sc_ = (0.85*(1-0.5*v), 1.0, 1.0*(1-0.5*v))
+                key(d, f, loc=(0, dy, dz), scale=sc_)
+            key(d, f1+1, hide=True, scale=0.001)
 def eyes(c, f, closed):
     pkey(c.P["Eye_Open"], f, loc=(2 if closed else 0, 0, 0))
 def blink(c, f):
@@ -738,19 +765,20 @@ shot("3f_carry_cu", 531, 576, PK([(531, (0.45, -3.4, 2.15), (-0.2, -0.75, 1.3)),
 
 # ---- S4 24-38s 577-912: attempt 2 - chop tree, build raft, it breaks ---------------------------
 JJ_CHOP = (0.0, -0.15, 0)
+JJ_AXE = (1.12, 0.85, 0); JJ_AXE_YAW = -75     # v2: chops the trunk's east face, body turned 15 deg toward the camera
 for f in range(577, 621):
     raise_, elb, lean = 30, 25, 4
     for hit in (590, 603, 616):
         if hit-7 <= f < hit-2: t = ease((f-(hit-7))/5); raise_, elb, lean = lerp(30, 160, t), lerp(25, 60, t), lerp(4, -6, t)
         if hit-2 <= f <= hit: t = ease((f-(hit-2))/2); raise_, elb, lean = lerp(160, 70, t), lerp(60, 15, t), lerp(-6, 12, t)
         if hit < f <= hit+4: t = ease((f-hit)/4); raise_, elb, lean = lerp(70, 30, t), lerp(15, 25, t), lerp(12, 4, t)
-    Pz(JJ, f, JJ_CHOP, 172, rarm=(raise_, 6), larm=(20, 10), relb=elb, lelb=20, rleg=8, lleg=-6, head=(4, 0, 0), lean=lean)
+    Pz(JJ, f, JJ_AXE, JJ_AXE_YAW, rarm=(raise_, 6), larm=(20, 10), relb=elb, lelb=20, rleg=8, lleg=-6, head=(4, 0, 0), lean=lean)
 face(JJ, "determined", 577); look(JJ, 577, 0, 0)
-hold(MK, 577, 620, (-1.3, 0.75, 0), yaw_to((-1.3, 0.75), (0.0, -0.15), 0), rarm=(20, 10), larm=(20, 10), relb=70, lelb=70, head=(-8, 0, 0))
+hold(MK, 577, 620, (-1.0, -0.6, 0), yaw_to((-1.0, -0.6), JJ_AXE, 0), rarm=(20, 10), larm=(20, 10), relb=70, lelb=70, head=(-8, 0, 0))
 face(MK, "happy", 577); look(MK, 577, 0, 0.5); blinks(MK, 577, 620, seed=8)
 for hit in (590, 603, 616):
-    particles(hit, (0.0, 0.5, 1.0), n=6, up=(1.5, 3), spread=1.0, size=0.08, mat=blockmat("oak_log.png", os.path.join(T, "oak_log.png")), life=12, g=9, floor=0)
-shot("4a_chop", 577, 620, PK([(577, (2.9, -1.0, 1.5), (0.05, 0.35, 1.15)), (620, (2.75, -0.9, 1.5), (0.05, 0.35, 1.18))]), lens=32, shake=[(590, 593, 0.02), (603, 606, 0.02), (616, 619, 0.03)])
+    particles(hit, (0.52, 0.9, 1.0), n=6, up=(1.5, 3), spread=1.0, size=0.08, mat=blockmat("oak_log.png", os.path.join(T, "oak_log.png")), life=12, g=9, floor=0)
+shot("4a_chop", 577, 620, PK([(577, (-0.53, -1.53, 1.55), (0.8, 0.72, 1.38)), (620, (-0.43, -1.4, 1.55), (0.8, 0.72, 1.4))]), lens=32, shake=[(590, 593, 0.02), (603, 606, 0.02), (616, 619, 0.03)])
 # 4b (621-650): tree pops into log items that fly to JJ
 for i, o in enumerate(I1_TREE): popout(o, 622 + (i % 5))
 LOGS = []
@@ -764,8 +792,9 @@ for i in range(6):
     show(o, 623, 644)
 particles(622, (0, 1.0, 3.8), n=24, up=(1, 3), spread=2.5, size=0.16, mat=blockmat("oak_leaves_t.png", os.path.join(T, "oak_leaves_t.png"), alpha=True), life=22, g=6, floor=WL)
 for f in range(621, 651):
-    t = ease((f-621)/6)
-    Pz(JJ, f, JJ_CHOP, lerp(172, yaw_to(JJ_CHOP, (-0.6, -5.2), 0), ease((f-630)/8)), rarm=(lerp(30, 150, ease((f-640)/5)), lerp(25, -25, ease((f-640)/5))), larm=(lerp(20, 150, ease((f-640)/5)), lerp(25, -25, ease((f-640)/5))),
+    t = ease((f-621)/6); w = ease((f-626)/12)
+    jp = (lerp(JJ_AXE[0], JJ_CHOP[0], w), lerp(JJ_AXE[1], JJ_CHOP[1], w), 0.07*abs(math.sin(math.pi*(f-626)/6)) if 626 <= f <= 638 else 0)
+    Pz(JJ, f, jp, lerp(JJ_AXE_YAW, yaw_to(JJ_CHOP, (-0.6, -5.2), 0), ease((f-626)/10)), rarm=(lerp(30, 150, ease((f-640)/5)), lerp(25, -25, ease((f-640)/5))), larm=(lerp(20, 150, ease((f-640)/5)), lerp(25, -25, ease((f-640)/5))),
        relb=20, lelb=20, head=(-15, 0, 0))
 face(JJ, "shock", 622); face(JJ, "happy", 640); look(JJ, 622, -0.6, 0); look(JJ, 640, 0, 0)
 hold(MK, 621, 650, (1.05, -1.0, 0), -20, rarm=(30, 30), larm=(30, 30), relb=40, lelb=40, head=(-25, 0, 0))
@@ -872,6 +901,7 @@ for f in range(1121, 1191, 6):
     sitk(MK, f, (MS[0], MS[1], SIT_Z + 0.015*math.sin(f*0.9)), -8, head=(8, 0, 6))
 sitk(JJ, 1121, JS, 0, head=(10, -25, 0)); sitk(JJ, 1190, JS, 0, head=(10, -25, 0))
 face(MK, "cry", 1121); look(MK, 1121, 0.3, 0); blink(MK, 1150); blink(MK, 1176)
+tear_stream(MK, 1121, 1248)
 shot("5c_mikey_cries", 1121, 1190, PK([(1121, (0.4, -4.0, 1.25), (0.12, -1.25, 1.05)), (1190, (0.38, -3.85, 1.23), (0.14, -1.25, 1.06))]), lens=38, fstop=8)
 # 5d (1191-1248): CU JJ sad, looks at Mikey, then down at the water
 sitk(JJ, 1191, JS, 8, head=(8, -28, 0)); sitk(JJ, 1215, JS, 8, head=(8, -28, 0)); sitk(JJ, 1225, JS, 8, head=(16, 5, 0)); sitk(JJ, 1248, JS, 8, head=(16, 5, 0))
@@ -946,10 +976,10 @@ for f in range(1471, 1585):
         lj = 25*ease((f-1533)/6) - 25*ease((f-1566)/6); nod = 8*math.sin((f-1531)*0.9) if 1540 <= f <= 1566 else 0
         Pz(JJ, f, (J1[0], -0.9, 0), yaw_to((J1[0], -0.9), (0.4, -5.0), 10), rarm=(5, 3), larm=(5, 3), relb=20, lelb=20, head=(nod - 4, lj, 0), lean=-4)
         Pz(MK, f, (M1[0], -0.9, 0), yaw_to((M1[0], -0.9), (0.4, -5.0), -10), rarm=(5, 3), larm=(5, 3), relb=20, lelb=20, head=(nod*0.8 - 4, -lj, 0), lean=-4)
-face(JJ, "happy", 1471); face(MK, "happy", 1471); look(JJ, 1471, 0, 0); look(MK, 1471, 0, 0)
+face(JJ, "happy", 1471); face(MK, "joy", 1471); face(MK, "happy", 1531); look(JJ, 1471, 0, 0); look(MK, 1471, 0, 0)
 look(JJ, 1531, 0, -0.8); look(MK, 1531, 0, 0.8); look(JJ, 1563, 0, 0); look(MK, 1563, 0, 0)
 blinks(JJ, 1471, 1584, seed=23); blinks(MK, 1471, 1584, seed=24)
-sparkle(1472, (0, -3.25, 0.4), n=20); sparkle(1474, (0, -1.0, 2.4), n=14, mat=gold_m)
+sparkle(1472, (0, -3.25, 0.4), n=20)   # v2: gold burst at Mikey's head (1474) removed
 shot("6e_cheer_low", 1471, 1530, orbit((0, -1.6, 0), 4.6, 0.25, -110, -70, 1471, 1530, (0, -1.4, 1.2)), lens=24)
 # 6f (1531-1584): CU two-shot happy
 shot("6f_happy_cu", 1531, 1584, PK([(1531, (0, -3.6, 1.7), (0, -0.9, 1.55)), (1584, (0, -3.3, 1.7), (0, -0.9, 1.6))]), lens=34, fstop=9)
@@ -992,6 +1022,7 @@ for f in range(1585, 1952):
 face(JJ, "happy", 1585); face(MK, "happy", 1585); look(JJ, 1585, 0, 0); look(MK, 1585, 0, 0)
 blinks(JJ, 1585, 1790, seed=31); blinks(MK, 1585, 1940, seed=32)
 face(JJ, "shock", 1800); face(JJ, "happy", 1816); look(JJ, 1791, 0, 0.5); look(JJ, 1800, 0, 0)
+face(MK, "joy", 1841)
 def boat_orbit(f):
     t = (f-1585)/95; a = R(lerp(-60, 60, t)); by = boat_y(f)
     return ((9.5*math.sin(a), by - 9.5*math.cos(a) + 1.5, 4.2), (0, by + 0.3, 0.0))
@@ -1029,7 +1060,7 @@ for c, p, fs in ((JJ, JL, 1981), (MK, ML, 1988)):
     SU = dict(rarm=(150, -12), larm=(150, -12), relb=35, lelb=35)
     Pz(c, 2071, p, y, **SU, squash=0.92); Pz(c, 2074, p, y, **SU, squash=1.04); Pz(c, 2078, p, y, **SU)
     Pz(c, 2160, p, y, **SU)
-face(JJ, "happy", 1953); face(MK, "happy", 1953); look(JJ, 1953, 0, 0); look(MK, 1953, 0, 0)
+face(JJ, "happy", 1953); face(MK, "joy", 1953); look(JJ, 1953, 0, 0); look(MK, 1953, 0, 0)
 for c in (JJ, MK):
     face(c, "neutral", 2042); look(c, 2041, 0, -0.8); look(c, 2053, 0, 0.8); look(c, 2066, 0, 0)
     face(c, "shock", 2071); look(c, 2071, 0, 0)
