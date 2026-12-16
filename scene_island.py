@@ -165,6 +165,48 @@ TOD_SOCKETS = {}   # name -> list of sockets
 def tod_socket(name, sock):
     TOD_SOCKETS.setdefault(name, []).append(sock)
 
+def fog_sockets(nt, top_res=None):
+    """v3 mist factor nodes: mist * smoothstep(d0, d1, view distance) [* height factor] -> returns factor output"""
+    N, L = nt.nodes, nt.links
+    camd = N.new("ShaderNodeCameraData")
+    mr = N.new("ShaderNodeMapRange"); mr.interpolation_type = "SMOOTHSTEP"
+    L.new(camd.outputs["View Distance"], mr.inputs["Value"])
+    tod_socket("fd0", mr.inputs["From Min"]); tod_socket("fd1", mr.inputs["From Max"])
+    mist = N.new("ShaderNodeValue"); mist.outputs[0].default_value = 0.0; tod_socket("mist", mist.outputs[0])
+    m1 = N.new("ShaderNodeMath"); m1.operation = "MULTIPLY"; L.new(mr.outputs[0], m1.inputs[0]); L.new(mist.outputs[0], m1.inputs[1])
+    if top_res is None: return m1.outputs[0]
+    geo = N.new("ShaderNodeNewGeometry"); sp = N.new("ShaderNodeSeparateXYZ"); L.new(geo.outputs["Position"], sp.inputs[0])
+    hr = N.new("ShaderNodeMapRange"); hr.interpolation_type = "SMOOTHSTEP"
+    hr.inputs["From Min"].default_value = 2.0; hr.inputs["From Max"].default_value = 5.2
+    hr.inputs["To Min"].default_value = 1.0; hr.inputs["To Max"].default_value = top_res
+    L.new(sp.outputs["Z"], hr.inputs["Value"])
+    m2 = N.new("ShaderNodeMath"); m2.operation = "MULTIPLY"; L.new(m1.outputs[0], m2.inputs[0]); L.new(hr.outputs[0], m2.inputs[1])
+    return m2.outputs[0]
+def fog_color(nt):
+    """v3: the sky's own colour in this view direction (same gradient as the world), so fogged blocks melt into the sky"""
+    N, L = nt.nodes, nt.links
+    geo = N.new("ShaderNodeNewGeometry"); sp = N.new("ShaderNodeSeparateXYZ"); L.new(geo.outputs["Incoming"], sp.inputs[0])
+    neg = N.new("ShaderNodeMath"); neg.operation = "MULTIPLY"; neg.inputs[1].default_value = -1.0; L.new(sp.outputs["Z"], neg.inputs[0])
+    g = N.new("ShaderNodeMapRange"); g.inputs["From Min"].default_value = -0.02; g.inputs["From Max"].default_value = 0.55; L.new(neg.outputs[0], g.inputs["Value"])
+    pw = N.new("ShaderNodeMath"); pw.operation = "POWER"; pw.inputs[1].default_value = 0.7; L.new(g.outputs[0], pw.inputs[0])
+    hz = N.new("ShaderNodeRGB"); hz.outputs[0].default_value = (*srgb("e8e4dc"), 1); tod_socket("horizon", hz.outputs[0])
+    zn = N.new("ShaderNodeRGB"); zn.outputs[0].default_value = (*srgb("b4c6d8"), 1); tod_socket("zenith", zn.outputs[0])
+    mx = N.new("ShaderNodeMix"); mx.data_type = "RGBA"; L.new(pw.outputs[0], mx.inputs["Factor"]); L.new(hz.outputs[0], mx.inputs[6]); L.new(zn.outputs[0], mx.inputs[7])
+    return mx.outputs[2]
+def add_fog(m, top_res=0.28):
+    nt = m.node_tree; N, L = nt.nodes, nt.links
+    out = [n for n in N if n.type == "OUTPUT_MATERIAL"][0]; src = out.inputs["Surface"].links[0].from_socket
+    fac = fog_sockets(nt, top_res)
+    em = N.new("ShaderNodeEmission"); L.new(fog_color(nt), em.inputs["Color"]); em.inputs["Strength"].default_value = 1.0
+    fogsh = em.outputs[0]
+    tex = [n for n in N if n.type == "TEX_IMAGE"]
+    b = [n for n in N if n.type == "BSDF_PRINCIPLED"][0]
+    if b.inputs["Alpha"].links:   # leaves: keep the holes transparent inside the fog too
+        tr = N.new("ShaderNodeBsdfTransparent"); mx = N.new("ShaderNodeMixShader")
+        L.new(b.inputs["Alpha"].links[0].from_socket, mx.inputs[0]); L.new(tr.outputs[0], mx.inputs[1]); L.new(em.outputs[0], mx.inputs[2]); fogsh = mx.outputs[0]
+    fm = N.new("ShaderNodeMixShader"); L.new(fac, fm.inputs[0]); L.new(src, fm.inputs[1]); L.new(fogsh, fm.inputs[2])
+    L.new(fm.outputs[0], out.inputs["Surface"])
+
 # ocean
 bpy.ops.mesh.primitive_plane_add(size=1600, location=(0, -20, WL))
 OCEAN = bpy.context.object; OCEAN.name = "ocean"
@@ -192,6 +234,12 @@ L_.new(fog.outputs[2], bsdf.inputs["Base Color"])
 emf = N_.new("ShaderNodeMath"); emf.operation = "MULTIPLY"; emf.inputs[1].default_value = 0.9
 L_.new(far.outputs[0], emf.inputs[0]); L_.new(hz.outputs[0], bsdf.inputs["Emission Color"]); L_.new(emf.outputs[0], bsdf.inputs["Emission Strength"])
 OCEAN.data.materials.append(om)
+# v3: mist layer over the ocean (inactive while mist = 0, so clear-weather shots are unchanged)
+_oo = [n for n in N_ if n.type == "OUTPUT_MATERIAL"][0]; _osrc = _oo.inputs["Surface"].links[0].from_socket
+_ofac = fog_sockets(nt)
+_ohz = N_.new("ShaderNodeRGB"); _ohz.outputs[0].default_value = (*srgb("e8e4dc"), 1); tod_socket("horizon", _ohz.outputs[0])
+_oem = N_.new("ShaderNodeEmission"); L_.new(_ohz.outputs[0], _oem.inputs["Color"])
+_omx = N_.new("ShaderNodeMixShader"); L_.new(_ofac, _omx.inputs[0]); L_.new(_osrc, _omx.inputs[1]); L_.new(_oem.outputs[0], _omx.inputs[2]); L_.new(_omx.outputs[0], _oo.inputs["Surface"])
 for f, x in ((1, 0.0), (END, 9.0)):
     mp.inputs["Location"].default_value = (x, x*0.6, 0); mp.inputs["Location"].keyframe_insert("default_value", frame=f)
 try:
@@ -236,11 +284,12 @@ def place_disc(o, az, el, f, dist=420):
 
 # blocky clouds
 cm = flat_mat("cloud", srgb("ffffff"), rough=1.0)
+CLOUDS = []
 rnd = random.Random(3)
 for i in range(34):
     a = rnd.uniform(0, 2*math.pi); r = rnd.uniform(40, 260)
     c = (r*math.cos(a), -20 + r*math.sin(a), rnd.uniform(34, 40))
-    o = box("cloud", c, (rnd.choice([6, 8, 10, 12, 16]), rnd.choice([4, 6, 8, 10]), 1.2), cm); o.visible_shadow = False
+    o = box("cloud", c, (rnd.choice([6, 8, 10, 12, 16]), rnd.choice([4, 6, 8, 10]), 1.2), cm); o.visible_shadow = False; CLOUDS.append(o)
 
 # lights
 bpy.ops.object.light_add(type="SUN"); SUN = bpy.context.object; SUN.data.angle = R(3)
@@ -254,25 +303,33 @@ TODP = {
     "night":   dict(horizon="22356a", zenith="060b22", ocean="13275a", stars=1.0, sun=(-115, 42, 1.0, "9db8ff"), fill=(0.75, "8098ff"), ws=0.9, exp=0.6, disc="moon"),
     "predawn": dict(horizon="7a6aa6", zenith="1b2a62", ocean="1f3a7a", stars=0.35, sun=(-115, 42, 1.3, "b5c4ff"), fill=(0.6, "9aa8ff"), ws=1.0, exp=0.3, disc="moon"),
     "morning": dict(horizon="ffd9b0", zenith="6aa6f0", ocean="3f76e4", stars=0.0, sun=(-35, 28, 3.0, "ffe2bc"), fill=(0.75, "e8eeff"), ws=1.0, exp=-0.25, disc="sun"),
+    # v3: morning sea mist (fog on the sea + low-lying height fog on island blocks; only a tree top pokes out)
+    "haze":    dict(horizon="f3dcc0", zenith="8db4e4", ocean="4679d4", stars=0.0, sun=(-35, 28, 2.4, "ffe6c8"), fill=(0.9, "eef0ff"), ws=1.0, exp=-0.2, disc="sun", mist=0.55, fd=(8.0, 45.0)),
+    "mist":    dict(horizon="e8e4dc", zenith="b4c6d8", ocean="4f7fc4", stars=0.0, sun=(-35, 28, 1.7, "fff2e0"), fill=(1.15, "eef2ff"), ws=1.0, exp=-0.15, disc="none", mist=1.0, fd=(2.5, 11.0)),
 }
-TOD = [(1, "day"), (912, "day"), (913, "sunset"), (985, "sunset"), (1060, "night"), (1300, "night"), (1584, "predawn"), (1585, "morning"), (END, "morning")]
-for f, name in TOD:
-    p = TODP[name]
-    for s in TOD_SOCKETS["horizon"]: s.default_value = (*srgb(p["horizon"]), 1); s.keyframe_insert("default_value", frame=f)
-    for s in TOD_SOCKETS["zenith"]: s.default_value = (*srgb(p["zenith"]), 1); s.keyframe_insert("default_value", frame=f)
-    for s in TOD_SOCKETS["ocean"]: s.default_value = (*srgb(p["ocean"]), 1); s.keyframe_insert("default_value", frame=f)
-    for s in TOD_SOCKETS["stars"]: s.default_value = p["stars"]; s.keyframe_insert("default_value", frame=f)
-    az, el, en, col = p["sun"]
-    d = Vector((math.cos(R(az))*math.cos(R(el)), math.sin(R(az))*math.cos(R(el)), math.sin(R(el))))
-    SUN.rotation_euler = d.to_track_quat("Z", "Y").to_euler(); SUN.keyframe_insert("rotation_euler", frame=f)
-    SUN.data.energy = en; SUN.data.keyframe_insert("energy", frame=f)
-    SUN.data.color = srgb(col); SUN.data.keyframe_insert("color", frame=f)
-    FILL.data.energy = p["fill"][0]; FILL.data.keyframe_insert("energy", frame=f)
-    FILL.data.color = srgb(p["fill"][1]); FILL.data.keyframe_insert("color", frame=f)
-    bg.inputs["Strength"].default_value = p["ws"]; bg.inputs["Strength"].keyframe_insert("default_value", frame=f)
-    sc.view_settings.exposure = p["exp"]; sc.view_settings.keyframe_insert("exposure", frame=f)
-    place_disc(SUN_DISC, az, max(el, 4), f); place_disc(MOON_DISC, -115, 42, f)
-    key(SUN_DISC, f, hide=(p["disc"] != "sun")); key(MOON_DISC, f, hide=(p["disc"] != "moon"))
+TOD = [(1, "day"), (912, "day"), (913, "sunset"), (985, "sunset"), (1060, "night"), (1300, "night"), (1584, "predawn"), (1585, "morning"),
+       (1680, "haze"), (1700, "mist"), (2022, "mist"), (2068, "morning"), (END, "morning")]
+def apply_tod():
+    for f, name in TOD:
+        p = TODP[name]
+        for s in TOD_SOCKETS["horizon"]: s.default_value = (*srgb(p["horizon"]), 1); s.keyframe_insert("default_value", frame=f)
+        for s in TOD_SOCKETS["zenith"]: s.default_value = (*srgb(p["zenith"]), 1); s.keyframe_insert("default_value", frame=f)
+        for s in TOD_SOCKETS["ocean"]: s.default_value = (*srgb(p["ocean"]), 1); s.keyframe_insert("default_value", frame=f)
+        for s in TOD_SOCKETS["stars"]: s.default_value = p["stars"]; s.keyframe_insert("default_value", frame=f)
+        for s in TOD_SOCKETS.get("mist", []): s.default_value = p.get("mist", 0.0); s.keyframe_insert("default_value", frame=f)
+        for s in TOD_SOCKETS.get("fd0", []): s.default_value = p.get("fd", (20.0, 120.0))[0]; s.keyframe_insert("default_value", frame=f)
+        for s in TOD_SOCKETS.get("fd1", []): s.default_value = p.get("fd", (20.0, 120.0))[1]; s.keyframe_insert("default_value", frame=f)
+        az, el, en, col = p["sun"]
+        d = Vector((math.cos(R(az))*math.cos(R(el)), math.sin(R(az))*math.cos(R(el)), math.sin(R(el))))
+        SUN.rotation_euler = d.to_track_quat("Z", "Y").to_euler(); SUN.keyframe_insert("rotation_euler", frame=f)
+        SUN.data.energy = en; SUN.data.keyframe_insert("energy", frame=f)
+        SUN.data.color = srgb(col); SUN.data.keyframe_insert("color", frame=f)
+        FILL.data.energy = p["fill"][0]; FILL.data.keyframe_insert("energy", frame=f)
+        FILL.data.color = srgb(p["fill"][1]); FILL.data.keyframe_insert("color", frame=f)
+        bg.inputs["Strength"].default_value = p["ws"]; bg.inputs["Strength"].keyframe_insert("default_value", frame=f)
+        sc.view_settings.exposure = p["exp"]; sc.view_settings.keyframe_insert("exposure", frame=f)
+        place_disc(SUN_DISC, az, max(el, 4), f); place_disc(MOON_DISC, -115, 42, f)
+        key(SUN_DISC, f, hide=(p["disc"] != "sun")); key(MOON_DISC, f, hide=(p["disc"] != "moon"))
 
 # ---------------- props ----------------
 def item(name, tex, size=0.5, side=False):
@@ -358,8 +415,8 @@ def particles(f0, pos, n=16, up=(3.0, 5.0), spread=1.6, size=0.13, mat=splash_m,
         show(o, f0, last)
 def splash(f0, pos, big=1.0, seed=0):
     particles(f0, (pos[0], pos[1], WL+0.05), n=int(18*big), up=(2.5*big, 4.5*big), spread=1.4*big, size=0.12+0.04*big, seed=seed)
-def sparkle(f0, pos, n=14, mat=spark_m, up=(1.5, 3.5)):
-    particles(f0, pos, n=n, up=up, spread=1.2, size=0.1, mat=mat, life=22, g=3.0, shrink=True, floor=-99)
+def sparkle(f0, pos, n=14, mat=spark_m, up=(1.5, 3.5), spread=1.2):
+    particles(f0, pos, n=n, up=up, spread=spread, size=0.1, mat=mat, life=22, g=3.0, shrink=True, floor=-99)
 
 # ---------------- characters: R-G rig ----------------
 class Char:
@@ -429,7 +486,7 @@ class Char:
         bpy.ops.object.armature_add(); self.arm = bpy.context.object; self.arm.name = name+"_arm"
         bpy.ops.object.mode_set(mode="EDIT")
         eb = self.arm.data.edit_bones; eb.remove(eb[0])
-        names = ["R_Arm", "L_Arm", "R_Arm_Bottom", "L_Arm_Bottom", "R_Leg", "L_Leg", "R_Leg_Bottom", "L_Leg_Bottom", "Chest", "Pelvis", "R_Upper_Eyelid", "L_Upper_Eyelid", "R_Lower_Eyelid", "L_Lower_Eyelid", "Lip", "head", "R_Eye", "L_Eye", "Pupils_Position", "Eye_Open", "R_Arm_Item"]
+        names = ["R_Arm", "L_Arm", "R_Arm_Bottom", "L_Arm_Bottom", "R_Leg", "L_Leg", "R_Leg_Bottom", "L_Leg_Bottom", "Chest", "Pelvis", "R_Upper_Eyelid", "L_Upper_Eyelid", "R_Lower_Eyelid", "L_Lower_Eyelid", "Lip", "head", "R_Eye", "L_Eye", "Pupils_Position", "Eye_Open", "R_Arm_Item", "L_Arm_Item"]
         for n in names:
             b = eb.new(n); b.head = (0, 0, 1.5); b.tail = (0, 0, 1.8)
         bpy.ops.object.mode_set(mode="OBJECT")
@@ -508,6 +565,8 @@ EXPR = {
     "sad":     ((1.0, 1.0), 1.05, (0.3, -18), 0.15, (0.75, 1.0, 0.0), (0.028, -20), 0),
     "determined": ((1.0, 1.0), 0.95, (0.32, 14), 0.12, (0.7, 1.6, 0.0), (-0.008, 16), 0),
     "joy":     ((1.12, 1.05), 1.05, (0.0, 0), 0.1, (2.1, 2.4, 0.0), (0.045, 0), 0),   # wide open eyes, raised level brows, big open grin
+    "joy_row": ((1.12, 1.05), 1.05, (0.0, 0), 0.1, (1.5, 2.3, 0.0), (0.045, 0), 0),   # v3: same open happy eyes/brows, calmer grin while rowing
+    "effort":  ((1.12, 1.05), 1.0, (0.0, 0), 0.1, (1.3, 2.4, 0.0), (0.03, 10), 0),     # v3: hard rowing: open eyes, slightly set brows, gritted wide grin
 }
 def face(c, kind, f):
     if MOCK: return
@@ -802,7 +861,7 @@ hold(MK, 621, 650, (-1.05, -1.0, 0), 20, rarm=(30, 30), larm=(30, 30), relb=40, 
 face(MK, "shock", 622); look(MK, 622, -0.6, 0); face(MK, "joy", 640); look(MK, 640, 0, 0)
 hold(MK, 651, 680, (0.85, -0.35, 0), yaw_to((0.85, -0.35), (-0.35, -2.45), -20), rarm=(20, 10), larm=(20, 10), relb=60, lelb=60, head=(-10, 25, 0))
 shot("4b_tree_pop", 621, 650, PK([(621, (-0.6, -6.2, 2.3), (0, 0.2, 2.2)), (650, (-0.5, -5.4, 2.0), (0, -0.2, 1.6))]), lens=28)
-sparkle(641, (JJ_CHOP[0]-0.2, JJ_CHOP[1]-0.4, 1.3), n=10)
+sparkle(641, (JJ_CHOP[0]-0.6, JJ_CHOP[1]-0.15, 0.55), n=10, up=(0.4, 1.0), spread=0.45)   # v3: low beside JJ at the log pile, never across his face
 # 4c (651-680): CU JJ crafting: plank pops into his hand
 for f in range(651, 681):
     Pz(JJ, f, JJ_CHOP, yaw_to(JJ_CHOP, (-0.35, -2.45), 0), rarm=(150, -20), larm=(20, 10), relb=20, lelb=20, head=(-6, 0, 0))
@@ -977,7 +1036,7 @@ for f in range(1471, 1585):
         lj = 25*ease((f-1533)/6) - 25*ease((f-1566)/6); nod = 8*math.sin((f-1531)*0.9) if 1540 <= f <= 1566 else 0
         Pz(JJ, f, (J1[0], -0.9, 0), yaw_to((J1[0], -0.9), (0.4, -5.0), 10), rarm=(5, 3), larm=(5, 3), relb=20, lelb=20, head=(nod - 4, lj, 0), lean=-4)
         Pz(MK, f, (M1[0], -0.9, 0), yaw_to((M1[0], -0.9), (0.4, -5.0), -10), rarm=(5, 3), larm=(5, 3), relb=20, lelb=20, head=(nod*0.8 - 4, -lj, 0), lean=-4)
-face(JJ, "joy", 1471); face(MK, "joy", 1471); face(JJ, "happy", 1531); face(MK, "happy", 1531); look(JJ, 1471, 0, 0); look(MK, 1471, 0, 0)
+face(JJ, "joy", 1471); face(MK, "joy", 1471); face(JJ, "happy", 1531); face(MK, "joy", 1531); look(JJ, 1471, 0, 0); look(MK, 1471, 0, 0)
 look(JJ, 1531, 0, -0.8); look(MK, 1531, 0, 0.8); look(JJ, 1563, 0, 0); look(MK, 1563, 0, 0)
 blinks(JJ, 1471, 1584, seed=23); blinks(MK, 1471, 1584, seed=24)
 # v2: both level-up bursts (1472 at the boat, 1474 at Mikey's head) removed - the boat burst sat right in front of this low camera as a glowing blob
@@ -985,95 +1044,306 @@ shot("6e_cheer_low", 1471, 1530, orbit((0, -1.6, 0), 4.6, 0.25, -110, -70, 1471,
 # 6f (1531-1584): CU two-shot happy
 shot("6f_happy_cu", 1531, 1584, PK([(1531, (0, -3.6, 1.7), (0, -0.9, 1.55)), (1584, (0, -3.3, 1.7), (0, -0.9, 1.6))]), lens=34, fstop=9)
 
-# ---- S7 66-80s 1585-1920: morning, rowing to land ----------------------------------------------
+# ---- S7 v3 66-82s 1585-1950: morning sea mist. Mikey rows with real oars, JJ is the lookout at the bow ----------
+# The boat only moves when a blade is in the water: its speed is integrated from the oar blades' backward sweep.
+# Mikey lets go (oars shipped) while both cheer -> the boat drifts and slows; he grabs them again and rows hard.
+P1, P2 = 24, 14                     # stroke periods (frames): steady / hard
+F_REL1 = 1841                       # Mikey lets go of the oars (both cheer, boat drifts)
+F_GRAB2 = 1879; F_ROW2 = 1884       # grabs them again, rows hard
+F_REL2 = 1961; F_BUMP = 1966        # ships the oars, glides, bumps the island
+JBOW = (-0.12, -0.62); MROW = (0.0, 0.30)
+CAMI = (1.55, I2Y - 0.7, 1.7)
+JL = (-0.6, I2Y + 1.05, 0); ML = (0.6, I2Y + 1.05, 0)
+BY = I2Y + 2.85
+CAMK = (0, I2Y + 3.5, 1.72)
+
+def row_state(f):
+    """-> (phase u or None, grip 0..1, mode)"""
+    if f < F_REL1: return ((f - 1585)/P1) % 1.0, 1.0, "row1"
+    if f < F_REL1 + 4: return None, 1 - (f - F_REL1 + 1)/4, "release1"
+    if f < F_GRAB2: return None, 0.0, "cheer"
+    if f < F_ROW2: return None, (f - F_GRAB2 + 1)/5, "grab"
+    if f < F_REL2: return ((f - F_ROW2)/P2) % 1.0, 1.0, "row2"
+    if f < F_REL2 + 4: return None, 1 - (f - F_REL2 + 1)/4, "release2"
+    return None, 0.0, "off"
+
+# rowing cycle (forward-facing, Minecraft style): catch = hands back at chest & high (blade forward, dipped)
+# -> drive = push the handles forward staying high (blade sweeps back through the water) -> lift = hands drop (blade out)
+# -> recovery = hands back low (blade travels forward in the air) -> dip = hands rise (blade enters)
+ROWK = [(0.00, 20, 110, -6), (0.25, 50, 60, 4), (0.45, 80, 12, 12), (0.55, 62, 18, 10), (0.75, 15, 80, 0), (0.92, 18, 100, -5), (1.00, 20, 110, -6)]
+def _rowk(u):
+    u %= 1.0
+    for (ua, *a), (ub, *b) in zip(ROWK, ROWK[1:]):
+        if ua <= u <= ub:
+            t = (u - ua)/(ub - ua); return [lerp(x, y, t) for x, y in zip(a, b)]
+    return ROWK[0][1:]
+def row_pose(u, hard=False):
+    vals = [0.0, 0.0, 0.0]
+    for du in (-0.04, -0.02, 0.0, 0.02, 0.04):   # light smoothing of the piecewise-linear cycle
+        vals = [v + w/5 for v, w in zip(vals, _rowk(u + du))]
+    th, el, ln = vals
+    if hard: ln *= 1.5
+    return dict(rarm=(th, 8), larm=(th, 8), relb=el, lelb=el, lean=ln, head=(-3 - 0.6*ln, 0, 0))
+def blend_pose(a, b, t):
+    out = {}
+    for k in a:
+        if k in b and isinstance(a[k], tuple): out[k] = tuple(lerp(x, y, t) for x, y in zip(a[k], b[k]))
+        elif k in b and isinstance(a[k], (int, float)): out[k] = lerp(a[k], b[k], t)
+        else: out[k] = a[k]
+    return out
+CHEER_B = dict(rarm=(155, -40), larm=(155, -40), relb=8, lelb=8, lean=0, head=(-10, 0, 0))
+REST_B = dict(rarm=(30, 10), larm=(30, 10), relb=60, lelb=60, lean=0, head=(-6, 0, 0))
+def mikey_arms(f):
+    u, g, mode = row_state(f)
+    if mode == "row1": return row_pose(u)
+    if mode == "row2": return row_pose(u, hard=True)
+    if mode == "release1": return blend_pose(row_pose(((F_REL1 - 1585)/P1) % 1.0), CHEER_B, ease((f - F_REL1 + 1)/5))
+    if mode == "cheer": return dict(CHEER_B)
+    if mode == "grab": return blend_pose(CHEER_B, row_pose(0.0, hard=True), ease((f - F_GRAB2 + 1)/5))
+    if mode == "release2": return blend_pose(row_pose(((F_REL2 - F_ROW2)/P2) % 1.0, hard=True), REST_B, ease((f - F_REL2 + 1)/5))
+    return dict(REST_B)
+
+def boat_z(f): return BOAT_Z0 + 0.03*math.sin(f*0.12)
+def boat_rot(f): return (R(1.2*math.sin(f*0.09)), R(1.5*math.sin(f*0.07)), 0)
+BYF = {}
 def boat_y(f):
     if f <= 1584: return -3.25
-    if f <= 1920:
-        t = (f-1585)/335; return lerp(-3.25, -30.0, 0.6*t + 0.4*ease(t))
-    if f >= 1952: return I2Y + 2.85
-    t = (f-1921)/31; return lerp(I2Y + 9.0, I2Y + 2.85, 1-(1-t)**2)
-def boat_z(f): return BOAT_Z0 + 0.03*math.sin(f*0.12)
-for f in range(1585, 2161):
-    key(BOAT, f, loc=(0, boat_y(f), boat_z(f)), rot=(R(1.2*math.sin(f*0.09)), R(1.5*math.sin(f*0.07)), 0))
-key(BOAT, 1584, loc=(0, -3.25, BOAT_Z0), rot=(0, 0, 0))
-for f in range(1585, 1953):   # paddles
-    for sgn, pv in zip((-1, 1), PADDLES):
-        key(pv, f, rot=(R(40*math.sin(f*0.35)), 0, 0))
-for pv in PADDLES: key(pv, 1953, rot=(0, 0, 0))
-JSEAT = (-0.2, -0.45); MSEAT = (0.2, 0.62)
-def in_boat(c, f, seat, **kw):
-    by = boat_y(f); bz = boat_z(f)
-    d = dict(BOATP); d.update(kw)
-    Pz(c, f, (seat[0], by + seat[1], bz - 0.07 + SIT_Z), 0, **d)
-for f in range(1585, 1952):
-    ph = f*0.35
-    row = dict(rarm=(55 + 25*math.sin(ph), 12), larm=(55 + 25*math.sin(ph), 12), relb=60 - 20*math.sin(ph), lelb=60 - 20*math.sin(ph))
-    cheer = 1841 <= f <= 1920
-    if f < 1791 or f > 1920:
-        in_boat(JJ, f, JSEAT, head=(-5, 0, 0), **(CHEER if cheer else row))
-    elif f <= 1840:
-        t = ease((f-1800)/6)
-        in_boat(JJ, f, JSEAT, head=(-8, 0, 0), rarm=(lerp(55, 95, t), 5), relb=lerp(60, 5, t), larm=(40, 12), lelb=60)
-    else:
-        in_boat(JJ, f, JSEAT, **CHEER)
-    bounce = 0.12*max(0, math.sin(math.pi*((f-1845) % 12)/12)) if cheer else 0
-    in_boat(MK, f, (MSEAT[0], MSEAT[1]), head=(-8, 0, 0), **(CHEER if cheer else row))
-    if cheer:
-        Pz(MK, f, (0.36, boat_y(f)+MSEAT[1], boat_z(f) - 0.07 + bounce), 0, **CHEER, head=(-10, 0, 0))
-face(JJ, "happy", 1585); face(MK, "happy", 1585); look(JJ, 1585, 0, 0); look(MK, 1585, 0, 0)
-blinks(JJ, 1585, 1790, seed=31); blinks(MK, 1585, 1940, seed=32)
-face(JJ, "shock", 1800); face(JJ, "happy", 1816); look(JJ, 1791, 0, 0.5); look(JJ, 1800, 0, 0)
-face(MK, "joy", 1841); face(JJ, "joy", 1841)
-def boat_orbit(f):
-    t = (f-1585)/95; a = R(lerp(-60, 60, t)); by = boat_y(f)
-    return ((9.5*math.sin(a), by - 9.5*math.cos(a) + 1.5, 4.2), (0, by + 0.3, 0.0))
-shot("7a_heli", 1585, 1680, boat_orbit, lens=30)
-shot("7b_rowing_cu", 1681, 1730, lambda f: ((1.35, boat_y(f) - 3.3, 0.75), (0.0, boat_y(f) + 0.05, 0.0)), lens=32, fstop=9)
-shot("7c_horizon", 1731, 1790, lambda f: ((0.0, boat_y(f) - 1.9, -0.55), (0.0, I2.y, 0.9)), lens=50)
-shot("7d_jj_sees", 1791, 1840, lambda f: ((1.6, boat_y(f) - 2.1, 0.25), (-0.2, boat_y(f) - 0.45, 0.05)), lens=36, fstop=8, shake=[(1800, 1806, 0.02)])
-def low_orbit(f):
-    t = (f-1841)/79; a = R(lerp(-40, 40, t)); by = boat_y(f)
-    return ((4.6*math.sin(a), by - 4.6*math.cos(a), WL + 0.35), (0, by, 0.15))
-shot("7e_cheer_orbit", 1841, 1920, low_orbit, lens=26)
+    return BYF.get(f, -3.25 - 0.05*(f - 1585))      # provisional until the oar pass fills BYF
 
-# ---- S8 80-90s 1921-2160: land on the "shore" ... it's ANOTHER tiny island ----------------------
-for f in range(1921, 1953):
-    in_boat(JJ, f, JSEAT, head=(-5, 0, 0), **CHEER); Pz(MK, f, (0.36, boat_y(f)+MSEAT[1], boat_z(f) - 0.07 + 0.12*max(0, math.sin(math.pi*((f-1845) % 12)/12))), 0, **CHEER, head=(-5, 0, 0))
-BY = I2Y + 2.85
-JL = (-0.72, I2Y + 0.85, 0); ML = (0.72, I2Y + 0.85, 0)
-Pz(JJ, 1953, (JSEAT[0], BY + JSEAT[1], boat_z(1953) - 0.07 + SIT_Z + 0.2), 0, rknee=60, lknee=60, rarm=(-30, 10), larm=(-30, 10), lean=20, squash=0.9)
-jump(JJ, 1954, 1966, (JSEAT[0], BY + JSEAT[1], BOAT_Z0 - 0.07 + SIT_Z + 0.2), JL, 0.9, 0, 0)
-for f in range(1953, 1965): Pz(MK, f, (0.36, BY + MSEAT[1], boat_z(f) - 0.07), 0, **CHEER, head=(-5, 0, 0))
-Pz(MK, 1965, (0.36, BY + MSEAT[1], boat_z(1965) - 0.07), 0, rknee=60, lknee=60, rarm=(-30, 10), larm=(-30, 10), lean=20, squash=0.9)
-jump(MK, 1966, 1979, (0.36, BY + MSEAT[1], BOAT_Z0 - 0.07), ML, 0.9, 0, 0)
-CAM8 = (0, I2Y + 5.0, 1.7)
-for c, p, f0 in ((JJ, JL, 1967), (MK, ML, 1980)):
-    Pz(c, f0, p, 0, **CHEER, rknee=35, lknee=35, squash=0.88); Pz(c, f0+3, p, 0, **CHEER)
-for c, p, fs in ((JJ, JL, 1981), (MK, ML, 1988)):
-    y = yaw_to(p, CAM8, 12 if c is JJ else -12)
-    Pz(c, fs-4, p, 0, **CHEER); Pz(c, fs, p, y, **CHEER)
-    for f in range(fs+1, 2040):
-        hop = max(0, math.sin(math.pi*((f-1981) % 12)/12))*0.28 if f < 2030 else 0
+def seat_root(seat, f, dz=0.0): return (seat[0], boat_y(f) + seat[1], boat_z(f) - 0.07 + SIT_Z + dz)
+def jj_boat_pose(f):
+    """JJ (non-rower) at the bow"""
+    if f < 1791:   # lookout: leans forward peering ahead, small head turns
+        return dict(rarm=(28, 12), larm=(28, 12), relb=55, lelb=55, lean=8, head=(-6, 12*math.sin((f - 1585)*0.035), 0))
+    if f <= 1840:  # spots the tree top -> points ahead
+        t = ease((f - 1800)/6)
+        return dict(rarm=(lerp(28, 95, t), lerp(12, 5, t)), relb=lerp(55, 5, t), larm=(28, 12), lelb=55, lean=8, head=(-8, 0, 0))
+    if f < F_GRAB2: return dict(CHEER_B)                  # both cheer
+    if f < F_REL2:  # pumps his fists: go go go! (the non-rower may cheer while Mikey rows)
+        up = (f // 7) % 2 == 0
+        return dict(rarm=(150, -35) if up else (75, 25), larm=(75, 25) if up else (150, -35), relb=10 if up else 95, lelb=95 if up else 10, lean=4, head=(-8, 0, 0))
+    return dict(CHEER_B)
+
+def key_boat_section():
+    for f in range(1585, 2161):
+        key(BOAT, f, loc=(0, boat_y(f), boat_z(f)), rot=boat_rot(f))
+    for f in range(1585, 1968):
+        bounce = 0.05*max(0, math.sin(math.pi*((f - 1845) % 12)/12)) if F_REL1 + 4 <= f < F_GRAB2 else 0
+        jolt = 14*max(0, 1 - abs(f - F_BUMP - 1)/3) if F_BUMP - 1 <= f <= F_BUMP + 3 else 0
+        kj = dict(BOATP); kj.update(jj_boat_pose(f)); kj["lean"] = kj.get("lean", 0) + jolt
+        jb = 0.05*max(0, math.sin(math.pi*((f - 1841) % 12)/12)) if (F_REL1 <= f < F_GRAB2 or f >= F_REL2) else 0
+        Pz(JJ, f, seat_root(JBOW, f, jb), 0, **kj)
+    for f in range(1585, 1978):
+        km = dict(BOATP); km.update(mikey_arms(f)); km["lean"] = km.get("lean", 0) + (14*max(0, 1 - abs(f - F_BUMP - 1)/3) if F_BUMP - 1 <= f <= F_BUMP + 3 else 0)
+        bounce = 0.05*max(0, math.sin(math.pi*((f - 1845) % 12)/12)) if F_REL1 + 4 <= f < F_GRAB2 else 0
+        Pz(MK, f, seat_root(MROW, f, bounce), 0, **km)
+
+# pass 1: provisional boat path, evaluate Mikey's hands relative to the boat
+key_boat_section()
+HANDS = {}
+if not MOCK:
+    for f in range(1585, F_REL2 + 6):
+        sc.frame_set(f)
+        bt = Vector((0, boat_y(f), boat_z(f)))
+        hs = []
+        for bn in ("R_Arm_Item", "L_Arm_Item"):
+            pb = MK.P[bn]; M = MK.arm.matrix_world
+            hd = M @ pb.head; tl = M @ pb.tail
+            grip = hd + (hd - tl).normalized()*0.09       # centre of the blocky hand, a little up from the arm's end
+            hs.append(grip - bt)
+        hs.sort(key=lambda v: v.x)                        # [-x side, +x side]
+        HANDS[f] = hs
+else:
+    for f in range(1585, F_REL2 + 6):
+        pr = mikey_arms(f); th = R(pr["rarm"][0]); el = R(pr["relb"])
+        fwd = 0.25*math.sin(th) + 0.36*math.sin(th + el); up = -0.25*math.cos(th) - 0.36*math.cos(th + el)
+        z = boat_z(f) - 0.07 + SIT_Z + 1.45 - boat_z(f) + up
+        HANDS[f] = [Vector((-0.45, MROW[1] - fwd, z)), Vector((0.45, MROW[1] - fwd, z))]
+
+# calibrate the oarlock height + outboard length so blades sit ~0.22 under water mid-drive and ~0.3 above mid-recovery
+WLb = lambda f: WL - boat_z(f)        # water level in boat-translation coordinates
+drive_f = [f for f in HANDS if row_state(f)[0] is not None and 0.08 <= row_state(f)[0] <= 0.42]
+rec_f = [f for f in HANDS if row_state(f)[0] is not None and 0.62 <= row_state(f)[0] <= 0.85]
+PY = sum(sum(h.y for h in HANDS[f])/2 for f in drive_f + rec_f)/max(1, len(drive_f + rec_f))
+PX = 0.70
+def blade_of(h, sgn, pz, lout):
+    P = Vector((sgn*PX, PY, pz)); d = (P - h)
+    if d.length < 1e-4: d = Vector((sgn, 0, 0))
+    return P + d.normalized()*lout, d.normalized(), (P - h).length
+best = None
+for pz in [0.42 + 0.02*i for i in range(20)]:
+    for lout in [0.9 + 0.05*i for i in range(15)]:
+        dz = sum(blade_of(HANDS[f][1], 1, pz, lout)[0].z - WLb(f) for f in drive_f)/max(1, len(drive_f))
+        rz = sum(blade_of(HANDS[f][1], 1, pz, lout)[0].z - WLb(f) for f in rec_f)/max(1, len(rec_f))
+        err = (dz + 0.22)**2 + (rz - 0.30)**2 + 0.02*(lout - 1.2)**2
+        if best is None or err < best[0]: best = (err, pz, lout, dz, rz)
+_, PZ, LOUT, _dz, _rz = best
+print(f"OAR_CAL PY={PY:.3f} PZ={PZ:.3f} LOUT={LOUT:.2f} drive_blade_dz={_dz:+.3f} rec_blade_dz={_rz:+.3f}", flush=True)
+SHIP_D = {s: Vector((s*0.2, 0.45, 0.02)).normalized() for s in (-1, 1)}   # shipped: laid along the gunwale, blade trailing aft
+SHIP_IN = 0.5
+
+# boat speed from the blades: while a blade is under water and sweeps aft, the boat surges forward; otherwise it glides and slows
+BLADE_L = {}
+for f in range(1585, F_REL2 + 6):
+    u, g, mode = row_state(f)
+    if g > 0.99: BLADE_L[f] = blade_of(HANDS[f][1], 1, PZ, LOUT)[0]
+v = 0.0; S = {1584: 0.0}; VEL = {}
+for f in range(1585, 2161):
+    u, g, mode = row_state(f)
+    if f < F_BUMP and f in BLADE_L and (f - 1) in BLADE_L and BLADE_L[f].z < WLb(f) - 0.04:
+        vrel = BLADE_L[f].y - BLADE_L[f - 1].y
+        tgt = 0.9*vrel if vrel > 0 else 0.0
+        v = v + (tgt - v)*0.5 if tgt > v else v*0.985
+    else:
+        v *= 0.985
+    if f >= F_BUMP: v = 0.0
+    S[f] = S[f - 1] + v; VEL[f] = v
+for f in range(1585, 2161):
+    if f <= 1920: BYF[f] = -3.25 - S[f]
+    elif f <= 1950: BYF[f] = I2Y + 16.0 - (S[f] - S[1921])
+    elif f < F_BUMP: BYF[f] = BY + (S[F_BUMP] - S[f])
+    else: BYF[f] = BY + 0.07*math.sin(math.pi*min(1, (f - F_BUMP)/8))*(1 if f - F_BUMP < 8 else 0)
+print("BOAT_PATH", {f: round(BYF[f], 2) for f in (1585, 1680, 1730, 1790, 1840, 1880, 1920, 1921, 1950, 1951, 1966)}, "speed",
+      {f: round(VEL[f], 3) for f in (1600, 1700, 1800, 1860, 1878, 1900, 1940, 1960)}, flush=True)
+
+# pass 2: final boat path
+key_boat_section()
+
+# oars: pivot (oarlock) on each gunwale, shaft from Mikey's hand through the oarlock, fixed outboard length
+stick_m = flat_mat("ostick", srgb("8a6a3e")); lock_m = flat_mat("olock", srgb("4a3520"))
+OARS = {}
+for sgn in (-1, 1):
+    pv = empty(f"oar_pv{sgn}")
+    box(f"oar_out{sgn}", (LOUT/2, 0, 0), (LOUT, 0.07, 0.07), stick_m, pv)
+    tbox(f"oar_blade{sgn}", (LOUT - 0.21, 0, 0), (0.44, 0.06, 0.30), "oak_planks.png", pv)
+    bpy.ops.mesh.primitive_cube_add(size=1); inb = bpy.context.object; inb.name = f"oar_in{sgn}"
+    inb.scale = (1, 0.075, 0.075); bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    inb.data.transform(Matrix.Translation((-0.5, 0, 0))); inb.data.materials.append(stick_m)
+    inb.parent = pv; inb.matrix_parent_inverse = Matrix.Identity(4); inb.location = (0, 0, 0)
+    lk = box(f"oarlock{sgn}", (sgn*PX, PY, PZ - 0.1), (0.09, 0.09, 0.2), lock_m, BOAT)
+    for o in [pv, inb, lk] + list(pv.children): show(o, 1585)
+    OARS[sgn] = (pv, inb)
+for o in [pv for pv in PADDLES] + [c for pv in PADDLES for c in pv.children]:   # the build-montage paddles retire at the cut
+    key(o, 1585, hide=True)
+def frame_mat(X):
+    X = X.normalized(); Z = Vector((0, 0, 1)); Z = (Z - X*Z.dot(X)).normalized(); Y = Z.cross(X)
+    return Matrix((X, Y, Z)).transposed()
+OARLOG = {}; EVENTS = {"catch": [], "exit": []}
+prev_e = {-1: None, 1: None}; prev_z = {}
+for f in range(1585, 2161):
+    u, g, mode = row_state(f)
+    bt = Vector((0, boat_y(f), boat_z(f)))
+    ent = {}
+    for sgn in (-1, 1):
+        pv, inb = OARS[sgn]
+        P = Vector((sgn*PX, PY, PZ))
+        hs = HANDS.get(min(max(f, 1585), F_REL2 + 5))
+        h = hs[0 if sgn < 0 else 1] if hs else P - SHIP_D[sgn]*SHIP_IN
+        _, dg, lin = blade_of(h, sgn, PZ, LOUT)
+        dsh = SHIP_D[sgn]
+        if g >= 1.0: d, li = dg, lin
+        elif g <= 0.0 or not hs: d, li = dsh, SHIP_IN
+        else:
+            t = ease(g); d = (dsh*(1 - t) + dg*t).normalized(); li = lerp(SHIP_IN, lin, t)
+        rot = frame_mat(d).to_euler("XYZ", prev_e[sgn]) if prev_e[sgn] else frame_mat(d).to_euler("XYZ"); prev_e[sgn] = rot
+        key(pv, f, loc=tuple(bt + P), rot=rot)
+        key(inb, f, scale=(li + 0.08, 1, 1))
+        bw = bt + P + d*(LOUT - 0.21)
+        sub = bw.z < WL - 0.02
+        if sgn in prev_z and g >= 1.0 and f < F_BUMP:
+            if sub and not prev_z[sgn]: EVENTS["catch"].append((f, sgn, round(bw.x, 3), round(bw.y, 3)))
+            if not sub and prev_z[sgn]: EVENTS["exit"].append((f, sgn, round(bw.x, 3), round(bw.y, 3)))
+        prev_z[sgn] = sub
+        ent[sgn] = dict(blade=[round(c, 3) for c in bw], grip=round(g, 2), hand_gap=round(((bt + P) - d*li - (bt + h)).length, 3) if g >= 1.0 else None)
+    ent["vel"] = round(VEL.get(f, 0), 4); ent["mode"] = mode
+    OARLOG[f] = ent
+print("OAR_EVENTS catches", len(EVENTS["catch"]), "exits", len(EVENTS["exit"]), [e[0] for e in EVENTS["catch"]], flush=True)
+# a splash + ripple ring where each blade bites, drips where it leaves
+ring_m = flat_mat("ripple", srgb("e8f6ff"), emit=0.3, alpha=0.55)
+try: ring_m.surface_render_method = "BLENDED"
+except Exception: pass
+def ripple(f0, x, y, life=18, r1=0.9):
+    me = bpy.data.meshes.new("ripple"); bm = bmesh.new(); n = 20
+    outer = [bm.verts.new((math.cos(2*math.pi*i/n), math.sin(2*math.pi*i/n), 0)) for i in range(n)]
+    inner = [bm.verts.new((0.82*math.cos(2*math.pi*i/n), 0.82*math.sin(2*math.pi*i/n), 0)) for i in range(n)]
+    for i in range(n):
+        j = (i + 1) % n; bm.faces.new([inner[i], inner[j], outer[j], outer[i]])
+    bm.to_mesh(me); bm.free()
+    o = bpy.data.objects.new("ripple", me); sc.collection.objects.link(o); me.materials.append(ring_m); o.visible_shadow = False
+    for k in range(0, life + 1, 2):
+        s_ = lerp(0.12, r1, 1 - (1 - k/life)**2)
+        key(o, f0 + k, loc=(x, y, WL + 0.012), scale=(s_, s_, 1))
+    show(o, f0, f0 + life)
+for (f, sgn, x, y) in EVENTS["catch"]:
+    particles(f, (x, y, WL + 0.04), n=6, up=(1.2, 2.3), spread=0.55, size=0.07, life=14, seed=f*7 + sgn)
+    ripple(f, x, y)
+for (f, sgn, x, y) in EVENTS["exit"]:
+    particles(f, (x, y, WL + 0.1), n=3, up=(0.6, 1.2), spread=0.25, size=0.05, life=10, seed=f*11 + sgn)
+
+# faces / eyes in the boat
+face(JJ, "joy_row", 1585); face(MK, "joy_row", 1585); look(JJ, 1585, 0, 0); look(MK, 1585, 0, 0)
+blinks(JJ, 1585, 1790, seed=31); blinks(MK, 1585, 1960, seed=32)
+face(JJ, "shock", 1800); face(JJ, "joy", 1816); look(JJ, 1791, 0, 0.5); look(JJ, 1800, 0, 0)
+face(MK, "joy", 1841); face(JJ, "joy", 1841)
+face(MK, "effort", 1884); face(MK, "joy", 1962)
+
+# shots
+def boat_orbit(f):
+    t = (f - 1585)/95; a = R(lerp(-60, 60, t)); by = boat_y(f)
+    return ((9.5*math.sin(a), by - 9.5*math.cos(a) + 1.5, 4.2), (0, by + 0.3, -0.2))
+shot("7a_heli", 1585, 1680, boat_orbit, lens=30)
+shot("7b_rowing_cu", 1681, 1730, lambda f: ((1.7, boat_y(f) - 1.9, 0.3), (0.25, boat_y(f) + 0.05, -0.45)), lens=26, fstop=9)
+shot("7c_mist_pov", 1731, 1790, lambda f: ((0.0, boat_y(f) - 1.9, -0.55), (0.0, I2Y, 3.0)), lens=65)
+shot("7d_jj_sees", 1791, 1840, lambda f: ((1.5, boat_y(f) - 2.3, 0.2), (-0.12, boat_y(f) - 0.55, -0.15)), lens=34, fstop=8, shake=[(1800, 1806, 0.02)])
+def low_orbit(f):
+    t = (f - 1841)/39; a = R(lerp(-30, 30, t)); by = boat_y(f)
+    return ((4.6*math.sin(a), by - 4.6*math.cos(a), WL + 0.35), (0, by, 0.0))
+shot("7e_cheer_drift", 1841, 1880, low_orbit, lens=26)
+shot("7f_row_hard", 1881, 1920, lambda f: ((1.6, boat_y(f) - 2.6, -0.2), (0.0, boat_y(f) - 0.1, -0.35)), lens=28, fstop=9)
+shot("8a_mist_close", 1921, 1950, lambda f: ((0.3, boat_y(f) - 1.0, 0.5), (0.0, I2Y, 3.4)), lens=35)
+
+# ---- S8 v3 82-90s 1951-2160: land in the mist ... mist clears: it's ANOTHER tiny island ---------------------------------
+# hops onto the island
+Pz(JJ, 1968, (JBOW[0], BY + JBOW[1], boat_z(1968) - 0.07 + SIT_Z + 0.2), 0, rknee=60, lknee=60, rarm=(-30, 10), larm=(-30, 10), lean=20, squash=0.9)
+yJ = yaw_to(JL, CAMI, 8); yM = yaw_to(ML, CAMI, -8)
+jump(JJ, 1970, 1981, (JBOW[0], BY + JBOW[1], BOAT_Z0 - 0.07 + SIT_Z + 0.2), JL, 0.9, 0, yJ)
+Pz(MK, 1978, (MROW[0], BY + MROW[1], boat_z(1978) - 0.07 + SIT_Z + 0.2), 0, rknee=60, lknee=60, rarm=(-30, 10), larm=(-30, 10), lean=20, squash=0.9)
+jump(MK, 1980, 1992, (MROW[0], BY + MROW[1], BOAT_Z0 - 0.07 + SIT_Z + 0.2), ML, 0.95, 0, yM)
+SU = dict(rarm=(150, -12), larm=(150, -12), relb=35, lelb=35)
+for c, p, fl, y in ((JJ, JL, 1982, yJ), (MK, ML, 1993, yM)):
+    Pz(c, fl, p, y, **CHEER, rknee=35, lknee=35, squash=0.88); Pz(c, fl + 3, p, y, **CHEER)
+    for f in range(fl + 4, 2041):
+        hop = max(0, math.sin(math.pi*((f - fl) % 12)/12))*0.28 if f < 2032 else 0
         Pz(c, f, (p[0], p[1], hop), y, **CHEER, rknee=30 if hop > 0.05 else 0, lknee=30 if hop > 0.05 else 0)
-    Pz(c, 2046, p, y, rarm=(40, 20), larm=(40, 20), relb=40, lelb=40, head=(0, 50, 0))
-    Pz(c, 2058, p, y, rarm=(40, 20), larm=(40, 20), relb=40, lelb=40, head=(0, -50, 0))
-    Pz(c, 2068, p, y, rarm=(40, 20), larm=(40, 20), relb=40, lelb=40, head=(0, 0, 0))
-    SU = dict(rarm=(150, -12), larm=(150, -12), relb=35, lelb=35)
-    Pz(c, 2071, p, y, **SU, squash=0.92); Pz(c, 2074, p, y, **SU, squash=1.04); Pz(c, 2078, p, y, **SU)
-    Pz(c, 2160, p, y, **SU)
-face(JJ, "joy", 1953); face(MK, "joy", 1953); look(JJ, 1953, 0, 0); look(MK, 1953, 0, 0)
+    LA = dict(rarm=(40, 20), larm=(40, 20), relb=40, lelb=40)
+    Pz(c, 2046, p, y, **LA, head=(0, 50, 0)); Pz(c, 2058, p, y, **LA, head=(0, -50, 0)); Pz(c, 2066, p, y, **LA, head=(0, 0, 0))
+    yk = yaw_to(p, CAMK, 12 if c is JJ else -12)
+    Pz(c, 2072, p, y, **LA); Pz(c, 2084, p, yk, **LA)       # turn round to the sea they came from
+    Pz(c, 2090, p, yk, **LA)
+    Pz(c, 2091, p, yk, **SU, squash=0.92); Pz(c, 2094, p, yk, **SU, squash=1.04); Pz(c, 2098, p, yk, **SU)
+    Pz(c, 2160, p, yk, **SU)
+face(JJ, "joy", 1966); look(JJ, 1966, 0, 0); look(MK, 1966, 0, 0)
 for c in (JJ, MK):
-    face(c, "neutral", 2042); look(c, 2041, 0, -0.8); look(c, 2053, 0, 0.8); look(c, 2066, 0, 0)
-    face(c, "shock", 2071); look(c, 2071, 0, 0)
-blink(JJ, 2002); blink(MK, 2010); blink(JJ, 2110); blink(MK, 2122)
-splash(1955, (-0.2, I2Y + 2.0), 0.6); splash(1967, (0.2, I2Y + 2.4), 0.5, seed=5)
-shot("8a_arrive", 1921, 1990, PK([(1921, (6.2, I2Y + 4.0, 2.0), (0, I2Y + 5.0, 0.0)), (1952, (4.6, I2Y + 6.8, 2.7), (0, I2Y + 1.8, 0.7)), (1990, (0.9, I2Y + 7.4, 2.6), (0, I2Y + 1.0, 1.0))]), lens=28)
-def pullback(f):
-    t = (f-1991)/79; e = 1 - (1-t)**2.2
-    return ((lerp(0, 2.0, e), lerp(I2Y + 4.6, I2Y + 19.0, e), lerp(1.7, 12.5, e)), (0, lerp(I2Y + 0.8, I2Y + 0.4, e), lerp(1.4, 0.0, e)))
-shot("8b_reveal", 1991, 2070, pullback, lens=32)
-shot("8c_punch", 2071, 2160, PK([(2071, (0, I2Y + 3.3, 1.72), (0, I2Y + 0.85, 1.62)), (2160, (0, I2Y + 3.2, 1.72), (0, I2Y + 0.85, 1.62))]), lens=[(2071, 26), (2075, 40), (2160, 41)],
-     fstop=9, shake=[(2071, 2082, 0.04)])
+    face(c, "neutral", 2042); look(c, 2041, 0, -0.8); look(c, 2053, 0, 0.8); look(c, 2064, 0, 0)
+    face(c, "shock", 2091); look(c, 2091, 0, 0)
+blink(JJ, 2010); blink(MK, 2018); blink(JJ, 2125); blink(MK, 2137)
+splash(F_BUMP, (0.0, BY - 1.35), 0.5, seed=41)
+splash(1970, (-0.3, I2Y + 2.0), 0.35, seed=42); splash(1980, (0.2, I2Y + 2.4), 0.35, seed=43)
+shot("8b_landing", 1951, 2010, PK([(1951, (1.6, I2Y - 0.75, 1.5), (0.1, I2Y + 2.6, 0.3)), (1982, (1.55, I2Y - 0.7, 1.7), (0.0, I2Y + 1.5, 1.0)),
+                                    (2010, (1.5, I2Y - 0.65, 1.75), (0.05, I2Y + 1.1, 1.15))]), lens=20)
+def reveal(f):
+    t = (f - 2011)/79; e = 1 - (1 - t)**2.2
+    a = R(lerp(-30, 70, e)); r_ = lerp(3.6, 22, e)
+    return ((r_*math.cos(a), I2Y + r_*math.sin(a), lerp(1.75, 15, e)), (0, lerp(I2Y + 1.05, I2Y - 0.1, e), lerp(1.3, 0.2, e)))
+shot("8c_reveal", 2011, 2090, reveal, lens=30)
+shot("8d_punch", 2091, 2160, PK([(2091, CAMK, (0, I2Y + 1.1, 1.62)), (2160, (0, I2Y + 3.4, 1.72), (0, I2Y + 1.1, 1.62))]), lens=[(2091, 26), (2095, 40), (2160, 41)],
+     fstop=9, shake=[(2091, 2102, 0.04)])
+# clouds would show through the mist: hidden from the first misty shot until the punch
+for o in CLOUDS: key(o, 1, hide=False); key(o, 1681, hide=True); key(o, 2091, hide=False)
+# fog on the island blocks (both islands, logs): low-lying mist, tree tops poke out
+for kname in ("grass_block_top_t.png", "grass_block_side.png", "dirt.png", "oak_log_top.png", "oak_log.png", "oak_leaves_t.png"):
+    if kname in mats: add_fog(mats[kname])
+apply_tod()
 
 # keep the two characters out of sight / still where no shot set them (fill gaps with holds handled by bezier)
 # constant interpolation for face poses / visibility; snappy face pops
@@ -1185,7 +1455,9 @@ if trk:
         if not MOCK:
             ent["axe"] = [round(v, 3) for v in AXE.matrix_world.translation]; ent["plank"] = [round(v, 3) for v in PLANK_H.matrix_world.translation]
             ent["JJ_hand"] = [round(v, 3) for v in (JJ.arm.matrix_world @ JJ.P["R_Arm_Item"].head)]
+        if f in OARLOG: ent["oars"] = OARLOG[f]
         data["frames"][f] = ent
+    data["oar_events"] = EVENTS; data["oar_cal"] = dict(PY=PY, PZ=PZ, LOUT=LOUT)
     json.dump(data, open(trk, "w"))
     print(f"TRACK_DONE {time.time()-t0:.1f}s")
 if arg("--save"): bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(arg("--save")))
