@@ -744,13 +744,13 @@ for f in range(577, 621):
         if hit-7 <= f < hit-2: t = ease((f-(hit-7))/5); raise_, elb, lean = lerp(30, 160, t), lerp(25, 60, t), lerp(4, -6, t)
         if hit-2 <= f <= hit: t = ease((f-(hit-2))/2); raise_, elb, lean = lerp(160, 70, t), lerp(60, 15, t), lerp(-6, 12, t)
         if hit < f <= hit+4: t = ease((f-hit)/4); raise_, elb, lean = lerp(70, 30, t), lerp(15, 25, t), lerp(12, 4, t)
-    Pz(JJ, f, JJ_CHOP, 180, rarm=(raise_, 6), larm=(20, 10), relb=elb, lelb=20, rleg=8, lleg=-6, head=(4, 0, 0), lean=lean)
+    Pz(JJ, f, JJ_CHOP, 160, rarm=(raise_, 6), larm=(20, 10), relb=elb, lelb=20, rleg=8, lleg=-6, head=(4, 0, 0), lean=lean)
 face(JJ, "determined", 577); look(JJ, 577, 0, 0)
 hold(MK, 577, 620, (-1.3, 0.75, 0), yaw_to((-1.3, 0.75), (0.0, -0.15), 0), rarm=(20, 10), larm=(20, 10), relb=70, lelb=70, head=(-8, 0, 0))
 face(MK, "happy", 577); look(MK, 577, 0, 0.5); blinks(MK, 577, 620, seed=8)
 for hit in (590, 603, 616):
     particles(hit, (0.0, 0.5, 1.0), n=6, up=(1.5, 3), spread=1.0, size=0.08, mat=blockmat("oak_log.png", os.path.join(T, "oak_log.png")), life=12, g=9, floor=0)
-shot("4a_chop", 577, 620, PK([(577, (2.3, 0.9, 1.5), (0.1, 0.15, 1.25)), (620, (2.2, 0.85, 1.5), (0.1, 0.15, 1.28))]), lens=30, shake=[(590, 593, 0.02), (603, 606, 0.02), (616, 619, 0.03)])
+shot("4a_chop", 577, 620, PK([(577, (3.0, 1.2, 1.6), (0.2, 0.3, 1.2)), (620, (2.85, 1.1, 1.55), (0.2, 0.3, 1.22))]), lens=32, shake=[(590, 593, 0.02), (603, 606, 0.02), (616, 619, 0.03)])
 # 4b (621-650): tree pops into log items that fly to JJ
 for i, o in enumerate(I1_TREE): popout(o, 622 + (i % 5))
 LOGS = []
@@ -765,7 +765,7 @@ for i in range(6):
 particles(622, (0, 1.0, 3.8), n=24, up=(1, 3), spread=2.5, size=0.16, mat=blockmat("oak_leaves_t.png", os.path.join(T, "oak_leaves_t.png"), alpha=True), life=22, g=6, floor=WL)
 for f in range(621, 651):
     t = ease((f-621)/6)
-    Pz(JJ, f, JJ_CHOP, lerp(180, yaw_to(JJ_CHOP, (-0.6, -5.2), 0), ease((f-630)/8)), rarm=(lerp(30, 150, ease((f-640)/5)), lerp(25, -25, ease((f-640)/5))), larm=(lerp(20, 150, ease((f-640)/5)), lerp(25, -25, ease((f-640)/5))),
+    Pz(JJ, f, JJ_CHOP, lerp(160, yaw_to(JJ_CHOP, (-0.6, -5.2), 0), ease((f-630)/8)), rarm=(lerp(30, 150, ease((f-640)/5)), lerp(25, -25, ease((f-640)/5))), larm=(lerp(20, 150, ease((f-640)/5)), lerp(25, -25, ease((f-640)/5))),
        relb=20, lelb=20, head=(-15, 0, 0))
 face(JJ, "shock", 622); face(JJ, "happy", 640); look(JJ, 622, -0.6, 0); look(JJ, 640, 0, 0)
 hold(MK, 621, 650, (1.05, -1.0, 0), -20, rarm=(30, 30), larm=(30, 30), relb=40, lelb=40, head=(-25, 0, 0))
@@ -836,7 +836,7 @@ CAM4G = (2.9, -4.2, 0.4); CAM4H = (4.35, -1.9)
 JW = (3.45, -0.1); MW = (2.0, -0.5)
 for f in range(791, 913):
     b = (0.04 if f < 851 else 0.012)*math.sin(f*0.25)
-    Pz(JJ, f, (JW[0], JW[1], SWIM_Z + b), yaw_to(JW, CAM4G, 15 if f < 815 else -20) if f < 851 else yaw_to(JW, CAM4H, 0), rarm=(20, 10), larm=(20, 10), relb=30, lelb=30, rknee=20, lknee=20,
+    Pz(JJ, f, (JW[0], JW[1], SWIM_Z + b - (0.04 if f >= 851 else 0)), yaw_to(JW, CAM4G, 15 if f < 815 else -20) if f < 851 else yaw_to(JW, CAM4H, 0), rarm=(20, 10), larm=(20, 10), relb=30, lelb=30, rknee=20, lknee=20,
        head=(0, 0 if f < 815 else -25, 0) if f < 851 else (-4, 0, 0))
     Pz(MK, f, (MW[0] if f < 851 else 1.55, MW[1] if f < 851 else -0.65, SWIM_Z + 0.04*math.sin(f*0.25+1)), yaw_to(MW, CAM4G, -10), rarm=(40, 40), larm=(40, 40), relb=30, lelb=30, rknee=20, lknee=20,
        head=(0, 0, 8))
@@ -872,12 +872,12 @@ for f in range(1121, 1191, 6):
     sitk(MK, f, (MS[0], MS[1], SIT_Z + 0.015*math.sin(f*0.9)), -8, head=(8, 0, 6))
 sitk(JJ, 1121, JS, 0, head=(10, -25, 0)); sitk(JJ, 1190, JS, 0, head=(10, -25, 0))
 face(MK, "cry", 1121); look(MK, 1121, 0.3, 0); blink(MK, 1150); blink(MK, 1176)
-shot("5c_mikey_cries", 1121, 1190, PK([(1121, (0.4, -4.0, 1.25), (0.12, -1.25, 1.05)), (1190, (0.35, -3.65, 1.22), (0.15, -1.25, 1.06))]), lens=38, fstop=8)
+shot("5c_mikey_cries", 1121, 1190, PK([(1121, (0.4, -4.0, 1.25), (0.12, -1.25, 1.05)), (1190, (0.38, -3.85, 1.23), (0.14, -1.25, 1.06))]), lens=38, fstop=8)
 # 5d (1191-1248): CU JJ sad, looks at Mikey, then down at the water
 sitk(JJ, 1191, JS, 8, head=(8, -28, 0)); sitk(JJ, 1215, JS, 8, head=(8, -28, 0)); sitk(JJ, 1225, JS, 8, head=(16, 5, 0)); sitk(JJ, 1248, JS, 8, head=(16, 5, 0))
 sitk(MK, 1191, MS, -8, head=(15, 0, 6)); sitk(MK, 1248, MS, -8, head=(15, 0, 6))
 face(JJ, "sad", 1191); look(JJ, 1191, 0, -0.6); look(JJ, 1219, 0.7, 0); blink(JJ, 1206)
-shot("5d_jj_sad", 1191, 1248, PK([(1191, (-0.4, -4.0, 1.25), (-0.12, -1.25, 1.05)), (1248, (-0.35, -3.65, 1.22), (-0.15, -1.25, 1.06))]), lens=38, fstop=8)
+shot("5d_jj_sad", 1191, 1248, PK([(1191, (-0.4, -4.0, 1.25), (-0.12, -1.25, 1.05)), (1248, (-0.38, -3.85, 1.23), (-0.14, -1.25, 1.06))]), lens=38, fstop=8)
 
 # ---- S6 52-66s 1249-1584: the idea - fish jumps, JJ builds a boat ------------------------------
 FJ0 = (-3.9, -2.5); FJ1 = (-2.7, -3.1)
@@ -988,7 +988,7 @@ for f in range(1585, 1952):
     bounce = 0.12*max(0, math.sin(math.pi*((f-1845) % 12)/12)) if cheer else 0
     in_boat(MK, f, (MSEAT[0], MSEAT[1]), head=(-8, 0, 0), **(CHEER if cheer else row))
     if cheer:
-        Pz(MK, f, (MSEAT[0], boat_y(f)+MSEAT[1], boat_z(f) - 0.07 + bounce), 0, **CHEER, head=(-10, 0, 0))
+        Pz(MK, f, (0.36, boat_y(f)+MSEAT[1], boat_z(f) - 0.07 + bounce), 0, **CHEER, head=(-10, 0, 0))
 face(JJ, "happy", 1585); face(MK, "happy", 1585); look(JJ, 1585, 0, 0); look(MK, 1585, 0, 0)
 blinks(JJ, 1585, 1790, seed=31); blinks(MK, 1585, 1940, seed=32)
 face(JJ, "shock", 1800); face(JJ, "happy", 1816); look(JJ, 1791, 0, 0.5); look(JJ, 1800, 0, 0)
@@ -1006,14 +1006,14 @@ shot("7e_cheer_orbit", 1841, 1920, low_orbit, lens=26)
 
 # ---- S8 80-90s 1921-2160: land on the "shore" ... it's ANOTHER tiny island ----------------------
 for f in range(1921, 1953):
-    in_boat(JJ, f, JSEAT, head=(-5, 0, 0), **CHEER); Pz(MK, f, (MSEAT[0], boat_y(f)+MSEAT[1], boat_z(f) - 0.07 + 0.12*max(0, math.sin(math.pi*((f-1845) % 12)/12))), 0, **CHEER, head=(-5, 0, 0))
+    in_boat(JJ, f, JSEAT, head=(-5, 0, 0), **CHEER); Pz(MK, f, (0.36, boat_y(f)+MSEAT[1], boat_z(f) - 0.07 + 0.12*max(0, math.sin(math.pi*((f-1845) % 12)/12))), 0, **CHEER, head=(-5, 0, 0))
 BY = I2Y + 2.85
-JL = (-0.6, I2Y + 0.85, 0); ML = (0.6, I2Y + 0.85, 0)
+JL = (-0.72, I2Y + 0.85, 0); ML = (0.72, I2Y + 0.85, 0)
 Pz(JJ, 1953, (JSEAT[0], BY + JSEAT[1], boat_z(1953) - 0.07 + SIT_Z + 0.2), 0, rknee=60, lknee=60, rarm=(-30, 10), larm=(-30, 10), lean=20, squash=0.9)
-jump(JJ, 1954, 1966, (JSEAT[0], BY + JSEAT[1], BOAT_Z0 - 0.07 + SIT_Z + 0.2), JL, 1.3, 0, 0)
-for f in range(1953, 1965): Pz(MK, f, (MSEAT[0], BY + MSEAT[1], boat_z(f) - 0.07), 0, **CHEER, head=(-5, 0, 0))
-Pz(MK, 1965, (MSEAT[0], BY + MSEAT[1], boat_z(1965) - 0.07), 0, rknee=60, lknee=60, rarm=(-30, 10), larm=(-30, 10), lean=20, squash=0.9)
-jump(MK, 1966, 1979, (MSEAT[0], BY + MSEAT[1], BOAT_Z0 - 0.07), ML, 1.2, 0, 0)
+jump(JJ, 1954, 1966, (JSEAT[0], BY + JSEAT[1], BOAT_Z0 - 0.07 + SIT_Z + 0.2), JL, 0.9, 0, 0)
+for f in range(1953, 1965): Pz(MK, f, (0.36, BY + MSEAT[1], boat_z(f) - 0.07), 0, **CHEER, head=(-5, 0, 0))
+Pz(MK, 1965, (0.36, BY + MSEAT[1], boat_z(1965) - 0.07), 0, rknee=60, lknee=60, rarm=(-30, 10), larm=(-30, 10), lean=20, squash=0.9)
+jump(MK, 1966, 1979, (0.36, BY + MSEAT[1], BOAT_Z0 - 0.07), ML, 0.9, 0, 0)
 CAM8 = (0, I2Y + 5.0, 1.7)
 for c, p, f0 in ((JJ, JL, 1967), (MK, ML, 1980)):
     Pz(c, f0, p, 0, **CHEER, rknee=35, lknee=35, squash=0.88); Pz(c, f0+3, p, 0, **CHEER)
@@ -1026,7 +1026,7 @@ for c, p, fs in ((JJ, JL, 1981), (MK, ML, 1988)):
     Pz(c, 2046, p, y, rarm=(40, 20), larm=(40, 20), relb=40, lelb=40, head=(0, 50, 0))
     Pz(c, 2058, p, y, rarm=(40, 20), larm=(40, 20), relb=40, lelb=40, head=(0, -50, 0))
     Pz(c, 2068, p, y, rarm=(40, 20), larm=(40, 20), relb=40, lelb=40, head=(0, 0, 0))
-    SU = dict(rarm=(150, -35), larm=(150, -35), relb=25, lelb=25)
+    SU = dict(rarm=(150, -12), larm=(150, -12), relb=35, lelb=35)
     Pz(c, 2071, p, y, **SU, squash=0.92); Pz(c, 2074, p, y, **SU, squash=1.04); Pz(c, 2078, p, y, **SU)
     Pz(c, 2160, p, y, **SU)
 face(JJ, "happy", 1953); face(MK, "happy", 1953); look(JJ, 1953, 0, 0); look(MK, 1953, 0, 0)
@@ -1035,7 +1035,7 @@ for c in (JJ, MK):
     face(c, "shock", 2071); look(c, 2071, 0, 0)
 blink(JJ, 2002); blink(MK, 2010); blink(JJ, 2110); blink(MK, 2122)
 splash(1955, (-0.2, I2Y + 2.0), 0.6); splash(1967, (0.2, I2Y + 2.4), 0.5, seed=5)
-shot("8a_arrive", 1921, 1990, PK([(1921, (6.2, I2Y + 4.0, 2.0), (0, I2Y + 5.0, 0.0)), (1952, (5.4, I2Y + 4.2, 2.0), (0, I2Y + 2.6, 0.4)), (1990, (0.6, I2Y + 5.6, 1.9), (0, I2Y + 0.85, 1.0))]), lens=30)
+shot("8a_arrive", 1921, 1990, PK([(1921, (6.2, I2Y + 4.0, 2.0), (0, I2Y + 5.0, 0.0)), (1952, (4.6, I2Y + 6.8, 2.7), (0, I2Y + 1.8, 0.7)), (1990, (0.9, I2Y + 7.4, 2.6), (0, I2Y + 1.0, 1.0))]), lens=28)
 def pullback(f):
     t = (f-1991)/79; e = 1 - (1-t)**2.2
     return ((lerp(0, 2.0, e), lerp(I2Y + 4.6, I2Y + 19.0, e), lerp(1.7, 12.5, e)), (0, lerp(I2Y + 0.8, I2Y + 0.4, e), lerp(1.4, 0.0, e)))
