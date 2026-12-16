@@ -1464,6 +1464,8 @@ if trk:
 
 # ---------------- v3 thumbnail (Cycles, 2560x1440): --thumb sign|clean ----------------
 THUMB = arg("--thumb")
+if THUMB and THUMB.startswith("v4"):
+    exec(open(os.path.join(D, "thumb_v4.py")).read())
 if THUMB:
     F = END
     sc.timeline_markers.clear()
