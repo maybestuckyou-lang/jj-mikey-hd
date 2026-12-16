@@ -1460,6 +1460,91 @@ if trk:
     data["oar_events"] = EVENTS; data["oar_cal"] = dict(PY=PY, PZ=PZ, LOUT=LOUT)
     json.dump(data, open(trk, "w"))
     print(f"TRACK_DONE {time.time()-t0:.1f}s")
+
+# ---------------- v3 thumbnail (Cycles, 2560x1440): --thumb sign|clean ----------------
+THUMB = arg("--thumb")
+if THUMB:
+    F = END
+    sc.timeline_markers.clear()
+    hide_names = ("boat", "oar", "paddle", "ripple", "torch")
+    for o in list(bpy.data.objects):
+        if o.name.startswith(hide_names) or o.name == "p": key(o, F, hide=True); key(o, F - 1, hide=True)
+    for o in CLOUDS: key(o, F, hide=False)
+    TJ = (-0.72, I2Y + 1.05, 0); TM = (0.72, I2Y + 1.05, 0)
+    TCAM = Vector((0.0, I2Y + 7.2, float(arg("--tcz", default="1.0")))); TTGT = Vector((0.0, I2Y + 0.2, float(arg("--ttz", default="1.45"))))
+
+    if THUMB == "sign":
+        # inner hands grip the sign post (raised between them), outer hands up in shock
+        Pz(JJ, F, TJ, 180, rarm=(118, -32), relb=35, larm=(70, 62), lelb=70, head=(-6, -6, 4))
+        Pz(MK, F, TM, 180, larm=(118, -32), lelb=35, rarm=(70, 62), relb=70, head=(-6, 6, -4))
+    else:
+        Pz(JJ, F, TJ, 180, **SHOCKA, head=(-6, -6, 4)); Pz(MK, F, TM, 180, **SHOCKA, head=(-6, 6, -4))
+    for c in (JJ, MK):
+        face(c, "shock", F); look(c, F, 0, 0); eyes(c, F, False)
+    for d_ in JJ.drops["R"] + JJ.drops["L"] + MK.drops["R"] + MK.drops["L"]: key(d_, F, hide=True)
+    sc.frame_set(F)
+    if THUMB == "sign":
+        hj = JJ.arm.matrix_world @ JJ.P["R_Arm_Item"].head; hm = MK.arm.matrix_world @ MK.P["L_Arm_Item"].head
+        print("THUMB_HANDS", [round(v, 3) for v in hj], [round(v, 3) for v in hm], flush=True)
+        px = 0.0; py = (hj.y + hm.y)/2; pz = (hj.z + hm.z)/2
+        post_top = pz + 0.6; BW, BH = 1.5, 0.72
+        post = tbox("sign_post", (px, py, (pz - 0.35 + post_top)/2), (0.1, 0.1, post_top - pz + 0.35), "oak_log.png")
+        board = tbox("sign_board", (px, py, post_top + BH/2 - 0.08), (BW, 0.09, BH), "oak_planks.png")
+        sm, stx = tex_mat("sign_face", os.path.join(A, "sign_trapped.png"))
+        bpy.ops.mesh.primitive_plane_add(size=1, rotation=(R(90), 0, R(180)))
+        fp = bpy.context.object; fp.name = "sign_face"; fp.scale = (BW*0.985, BH*0.97, 1)
+        fp.location = (px, py + 0.0455 + 0.002, post_top + BH/2 - 0.08); fp.data.materials.append(sm)
+        print("THUMB_SIGN", round(py, 3), round(post_top, 3), flush=True)
+    # clickable extras: shark fin circling, a broken raft plank floating, sparkles on the water
+    for o in [FIN] + list(FIN.children) + [SHADOW]: key(o, F, hide=False)
+    key(FIN, F, loc=(2.35, I2Y + 2.4, WL - 0.02), rot=(0, 0, R(205))); key(SHADOW, F, loc=(2.35, I2Y + 2.4, WL + 0.004), rot=(0, 0, R(205)))
+    rp = RAFT[0]; key(rp, F, hide=False, loc=(-2.5, I2Y + 2.3, WL - 0.03), rot=(R(4), R(-6), R(28)), scale=1.0)
+    rp2 = RAFT[1]; key(rp2, F, hide=False, loc=(-3.3, I2Y + 1.6, WL - 0.05), rot=(R(-5), R(3), R(-12)), scale=0.7)
+    starm = flat_mat("glint", srgb("ffffff"), emit=9.0)
+    rr = random.Random(11)
+    for i in range(16):
+        x = rr.choice([-1, 1])*rr.uniform(1.9, 5.5); y = I2Y + rr.uniform(-2.5, 4.2); s_ = rr.uniform(0.05, 0.11)
+        for ang in (0, 90):
+            o = box("glint", (x, y, WL + 0.03), (s_*1.9, s_*0.28, 0.01), starm); o.rotation_euler = (0, 0, R(ang + 45)); o.visible_shadow = False
+    # look: warm sun from the camera side, cool rim from behind, bright cyan sea, soft sky
+    sc.view_settings.exposure = float(arg("--texp", default="0.0")); sc.view_settings.keyframe_insert("exposure", frame=F)
+    def setk(sock, val): sock.default_value = val; sock.keyframe_insert("default_value", frame=F)
+    for s_ in TOD_SOCKETS["horizon"]: setk(s_, (*srgb("c9f0ff"), 1))
+    for s_ in TOD_SOCKETS["zenith"]: setk(s_, (*srgb("3d9cff"), 1))
+    for s_ in TOD_SOCKETS["ocean"]: setk(s_, (*srgb("12d0f0"), 1))
+    for s_ in TOD_SOCKETS["stars"]: setk(s_, 0.0)
+    for s_ in TOD_SOCKETS.get("mist", []): setk(s_, 0.0)
+    setk(bg.inputs["Strength"], 1.0)
+    bsdf.inputs["Roughness"].default_value = 0.12
+    SUN.rotation_euler = Vector((-0.45, 0.8, 0.62)).to_track_quat("Z", "Y").to_euler(); SUN.keyframe_insert("rotation_euler", frame=F)
+    SUN.data.energy = 3.6; SUN.data.keyframe_insert("energy", frame=F); SUN.data.color = srgb("ffe9c8"); SUN.data.keyframe_insert("color", frame=F); SUN.data.angle = R(6)
+    FILL.data.energy = 0.9; FILL.data.keyframe_insert("energy", frame=F); FILL.data.color = srgb("e6f2ff"); FILL.data.keyframe_insert("color", frame=F)
+    bpy.ops.object.light_add(type="AREA", location=(1.4, I2Y - 2.6, 3.6)); rim = bpy.context.object; rim.data.energy = 650; rim.data.size = 3.0; rim.data.color = srgb("eaf4ff")
+    rim.rotation_euler = (Vector((0, I2Y + 0.6, 1.4)) - rim.location).to_track_quat("-Z", "Y").to_euler()
+    bpy.ops.object.light_add(type="AREA", location=(-2.4, I2Y + 4.2, 2.6)); key2 = bpy.context.object; key2.data.energy = 380; key2.data.size = 4.0; key2.data.color = srgb("fff0dc")
+    key2.rotation_euler = (Vector((0, I2Y + 0.6, 1.4)) - key2.location).to_track_quat("-Z", "Y").to_euler()
+    for o in (SUN_DISC, MOON_DISC): key(o, F, hide=True)
+    # soft 'plush' edges: small bevels on the blocky body parts
+    for c in (JJ, MK):
+        for o in c.arm.children_recursive:
+            if o.type == "MESH" and len(o.data.polygons) >= 6 and not o.name.startswith(c.name + "_"):
+                sc_ = max(1e-6, o.matrix_world.to_scale()[0])
+                bv = o.modifiers.new("plushbevel", "BEVEL"); bv.width = 0.012/sc_; bv.segments = 3; bv.limit_method = "ANGLE"
+    cd = bpy.data.cameras.new("thumbcam"); cd.lens = float(arg("--tlens", default="30")); cd.sensor_width = 36; cd.clip_start = 0.05; cd.clip_end = 1500
+    co = bpy.data.objects.new("thumbcam", cd); sc.collection.objects.link(co)
+    co.location = TCAM; co.rotation_euler = (TTGT - TCAM).to_track_quat("-Z", "Y").to_euler()
+    cd.dof.use_dof = True; cd.dof.focus_distance = (Vector((0, TJ[1], 1.5)) - TCAM).length; cd.dof.aperture_fstop = float(arg("--fstop", default="3.2"))
+    sc.camera = co
+    r.resolution_x = 2560; r.resolution_y = 1440
+    if ENGINE != "EEVEE":
+        cy = sc.cycles; cy.use_adaptive_sampling = True; cy.adaptive_threshold = 0.01; cy.use_denoising = not MOCK
+        try: cy.denoiser = "OPENIMAGEDENOISE"
+        except Exception: pass
+        cy.max_bounces = 6
+    r.filepath = os.path.join(OUT, f"thumb_{THUMB}.png")
+    t = time.time(); bpy.ops.render.render(write_still=True)
+    print(f"THUMB_TIME {THUMB} engine={ENGINE} samples={SAMPLES} res={RES} sec={time.time()-t:.1f}", flush=True)
+    print("SCENE_DONE"); sys.exit(0)
 if arg("--save"): bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(arg("--save")))
 stills = arg("--stills"); frames = arg("--frames", 2)
 if stills:

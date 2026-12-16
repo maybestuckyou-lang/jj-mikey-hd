@@ -1,0 +1,42 @@
+name: island_thumb
+# v3 thumbnail stills: scene_island.py --thumb <mode> (Cycles + OIDN by default), one job per mode
+on:
+  workflow_dispatch:
+    inputs:
+      script: {default: "scene_island.py"}
+      modes: {default: '["sign","clean"]'}
+      engine: {default: "CYCLES"}
+      samples: {default: "192"}
+      res: {default: "100"}
+      extra: {default: "", description: "extra args, e.g. --tlens 27 --fstop 3.2 --texp 0"}
+jobs:
+  thumb:
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: ${{ fromJSON(inputs.modes) }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: deps
+        run: |
+          for i in 1 2 3; do sudo apt-get update -qq && sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libxkbcommon0 libsm6 libegl1 libegl-mesa0 libgl1-mesa-dri mesa-vulkan-drivers libvulkan1 > /dev/null && break; sleep 15; done
+          pip install -q pillow
+      - uses: actions/cache@v4
+        with: {path: blender, key: blender-5.0.1-x64}
+      - name: blender
+        run: |
+          if [ ! -x blender/blender ]; then
+            curl -sL https://download.blender.org/release/Blender5.0/blender-5.0.1-linux-x64.tar.xz | tar xJ
+            mv blender-5.0.1-linux-x64 blender
+          fi
+          unzip -oq rig/R-G_MC_Rig_v1.0.zip -d rig/
+      - run: python fetch_tex.py
+      - name: render
+        run: |
+          mkdir -p out
+          ./blender/blender -b -P ${{ inputs.script }} -- --thumb ${{ matrix.mode }} --engine ${{ inputs.engine }} --samples ${{ inputs.samples }} --res ${{ inputs.res }} ${{ inputs.extra }} --out $PWD/out 2>&1 | tee out/log_${{ matrix.mode }}.txt | grep -E "THUMB|Error|rror|SCENE_DONE|Traceback|line [0-9]" | head -60
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "thumb-${{ matrix.mode }}", path: out/, retention-days: 5}
