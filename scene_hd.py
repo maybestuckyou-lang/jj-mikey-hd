@@ -120,7 +120,10 @@ class Char:
         import re
         base = lambda o: re.sub(r"\.\d{3}$", "", o.name)
         self.ob = {}
-        for o in obs: self.ob.setdefault(base(o), o)
+        for o in obs:
+            b = base(o); self.ob.setdefault(b, o)
+        print("RIGOBJS", name, sorted(o.name for o in obs))
+        for b, o in self.ob.items(): o.name = f"{name}~{b}"
         self.arm = self.ob["R-G MC Rig v1.0"]; self.name = name
         self.set = self.ob["_設定"]
         # skin
