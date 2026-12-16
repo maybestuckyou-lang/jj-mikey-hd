@@ -10,8 +10,8 @@ CFG = {
               fin=(0.12, 0.20, 0.13), raft=(0.87, 0.26), vbias=0.02),
     "B": dict(tod="day", tree="hide", hold="over", sp=0.60, cy=0.25, cam=(1.4, 9.8, 1.25), zcut=None, fill=(0.84, 0.88),
               fin=(0.13, 0.30, 0.10), raft=(0.86, 0.30), vbias=0.0),
-    "C": dict(tod="day", tree="hide", hold="post", sp=0.50, cy=1.0, cam=(1.0, 3.9, WL + 0.50), zcut="front", fill=(0.78, 0.86),
-              fin=None, finw=(1.7, -1.05, 1.9), raft=None, vbias=0.03),
+    "C": dict(tod="day", tree="hide", hold="post", sp=0.50, cy=1.0, cam=(1.5, 6.4, WL + 0.45), zcut="front", fill=(0.80, 0.88),
+              fin=(0.74, 0.13, 0.27), raft=None, vbias=0.0),
     "D": dict(tod="sunset", tree="back", hold="over", sp=0.60, cy=0.7, cam=(-1.7, 6.4, 0.80), zcut=0.15, fill=(0.80, 0.90),
               fin=(0.12, 0.27, 0.12), raft=(0.88, 0.30), vbias=0.0, sun=(0.80, 0.10)),
 }[V]
@@ -93,7 +93,7 @@ for h in heads.values():
 for sx in (-0.5, 0.5):
     for sz in (-0.5, 0.5): pts.append(Vector((bx + sx*BW, by_, bz + sz*BH)))
 if CFG["zcut"] == "front":
-    for dx in (-1.5, 1.5): pts.append(Vector((dx, I2Y + 1.5, 0.0)))
+    for dx in (-1.5, 1.5): pts.append(Vector((dx, I2Y + 1.5, 0.0))); pts.append(Vector((dx, I2Y + 1.5, WL + 0.05)))
 elif CFG["zcut"] is not None:
     for p in (TJ, TM):
         for dx in (-0.45, 0.45): pts.append(Vector((p[0] + dx, p[1], CFG["zcut"])))
