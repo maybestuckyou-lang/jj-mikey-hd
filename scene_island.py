@@ -566,6 +566,7 @@ EXPR = {
     "determined": ((1.0, 1.0), 0.95, (0.32, 14), 0.12, (0.7, 1.6, 0.0), (-0.008, 16), 0),
     "joy":     ((1.12, 1.05), 1.05, (0.0, 0), 0.1, (2.1, 2.4, 0.0), (0.045, 0), 0),   # wide open eyes, raised level brows, big open grin
     "joy_row": ((1.12, 1.05), 1.05, (0.0, 0), 0.1, (1.5, 2.3, 0.0), (0.045, 0), 0),   # v3: same open happy eyes/brows, calmer grin while rowing
+    "tshock":  ((1.3, 1.15), 0.8, (-0.5, 0), 0.0, (2.1, 1.3, 0.3), (0.045, 0), 0),     # v3 thumbnail: very wide eyes with readable pupils, big O mouth
     "effort":  ((1.12, 1.05), 1.0, (0.0, 0), 0.1, (1.3, 2.4, 0.0), (0.03, 10), 0),     # v3: hard rowing: open eyes, slightly set brows, gritted wide grin
 }
 def face(c, kind, f):
@@ -1480,7 +1481,7 @@ if THUMB:
     else:
         Pz(JJ, F, TJ, 180, **SHOCKA, head=(-6, -6, 4)); Pz(MK, F, TM, 180, **SHOCKA, head=(-6, 6, -4))
     for c in (JJ, MK):
-        face(c, "shock", F); look(c, F, 0, 0); eyes(c, F, False)
+        face(c, "tshock", F); look(c, F, 0, 0); eyes(c, F, False)
     for d_ in JJ.drops["R"] + JJ.drops["L"] + MK.drops["R"] + MK.drops["L"]: key(d_, F, hide=True)
     sc.frame_set(F)
     if THUMB == "sign":
@@ -1488,7 +1489,7 @@ if THUMB:
         print("THUMB_HANDS", [round(v, 3) for v in hj], [round(v, 3) for v in hm], flush=True)
         px = 0.0; py = (hj.y + hm.y)/2; pz = (hj.z + hm.z)/2
         post_top = pz + 0.6; BW, BH = 1.5, 0.72
-        post = tbox("sign_post", (px, py, (pz - 0.35 + post_top)/2), (0.1, 0.1, post_top - pz + 0.35), "oak_log.png")
+        post = tbox("sign_post", (px, py, (pz - 0.35 + post_top)/2), (0.14, 0.14, post_top - pz + 0.35), "oak_log.png")
         board = tbox("sign_board", (px, py, post_top + BH/2 - 0.08), (BW, 0.09, BH), "oak_planks.png")
         sm, stx = tex_mat("sign_face", os.path.join(A, "sign_trapped.png"))
         bpy.ops.mesh.primitive_plane_add(size=1, rotation=(R(90), 0, R(180)))
@@ -1497,13 +1498,14 @@ if THUMB:
         print("THUMB_SIGN", round(py, 3), round(post_top, 3), flush=True)
     # clickable extras: shark fin circling, a broken raft plank floating, sparkles on the water
     for o in [FIN] + list(FIN.children) + [SHADOW]: key(o, F, hide=False)
-    key(FIN, F, loc=(2.35, I2Y + 2.4, WL - 0.02), rot=(0, 0, R(205))); key(SHADOW, F, loc=(2.35, I2Y + 2.4, WL + 0.004), rot=(0, 0, R(205)))
-    rp = RAFT[0]; key(rp, F, hide=False, loc=(-2.5, I2Y + 2.3, WL - 0.03), rot=(R(4), R(-6), R(28)), scale=1.0)
-    rp2 = RAFT[1]; key(rp2, F, hide=False, loc=(-3.3, I2Y + 1.6, WL - 0.05), rot=(R(-5), R(3), R(-12)), scale=0.7)
+    key(FIN, F, loc=(2.9, I2Y - 3.4, WL - 0.02), rot=(0, 0, R(160))); key(SHADOW, F, loc=(2.9, I2Y - 3.4, WL + 0.004), rot=(0, 0, R(160)))
+    FIN.scale = (1.3, 1.3, 1.3); FIN.keyframe_insert("scale", frame=F)
+    rp = RAFT[0]; key(rp, F, hide=False, loc=(-3.0, I2Y - 2.6, WL - 0.03), rot=(R(4), R(-6), R(28)), scale=1.0)
+    rp2 = RAFT[1]; key(rp2, F, hide=False, loc=(-3.9, I2Y - 3.9, WL - 0.05), rot=(R(-5), R(3), R(-12)), scale=0.75)
     starm = flat_mat("glint", srgb("ffffff"), emit=9.0)
     rr = random.Random(11)
     for i in range(16):
-        x = rr.choice([-1, 1])*rr.uniform(1.9, 5.5); y = I2Y + rr.uniform(-2.5, 4.2); s_ = rr.uniform(0.05, 0.11)
+        x = rr.choice([-1, 1])*rr.uniform(1.8, 6.0); y = I2Y + rr.uniform(-9.0, -2.0); s_ = rr.uniform(0.07, 0.15)
         for ang in (0, 90):
             o = box("glint", (x, y, WL + 0.03), (s_*1.9, s_*0.28, 0.01), starm); o.rotation_euler = (0, 0, R(ang + 45)); o.visible_shadow = False
     # look: warm sun from the camera side, cool rim from behind, bright cyan sea, soft sky
