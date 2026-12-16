@@ -566,7 +566,7 @@ EXPR = {
     "determined": ((1.0, 1.0), 0.95, (0.32, 14), 0.12, (0.7, 1.6, 0.0), (-0.008, 16), 0),
     "joy":     ((1.12, 1.05), 1.05, (0.0, 0), 0.1, (2.1, 2.4, 0.0), (0.045, 0), 0),   # wide open eyes, raised level brows, big open grin
     "joy_row": ((1.12, 1.05), 1.05, (0.0, 0), 0.1, (1.5, 2.3, 0.0), (0.045, 0), 0),   # v3: same open happy eyes/brows, calmer grin while rowing
-    "tshock":  ((1.3, 1.15), 1.05, (-0.5, 0), 0.0, (2.1, 1.3, 0.3), (0.045, 0), 0),     # v3 thumbnail: very wide eyes with readable pupils, big O mouth
+    "tshock":  ((1.45, 1.25), 1.1, (-0.6, 0), 0.0, (2.7, 1.5, 0.35), (0.06, 0), 0),     # v3 thumbnail: very wide eyes with readable pupils, big O mouth
     "effort":  ((1.12, 1.05), 1.0, (0.0, 0), 0.1, (1.3, 2.4, 0.0), (0.03, 10), 0),     # v3: hard rowing: open eyes, slightly set brows, gritted wide grin
 }
 def face(c, kind, f):
@@ -1471,31 +1471,34 @@ if THUMB:
     for o in list(bpy.data.objects):
         if o.name.startswith(hide_names) or o.name == "p": key(o, F, hide=True); key(o, F - 1, hide=True)
     for o in CLOUDS: key(o, F, hide=True)   # the thin slab clouds read as glitches in a still
-    TJ = (-0.72, I2Y + 1.05, 0); TM = (0.72, I2Y + 1.05, 0)
+    # JJ screen-left (+x), Mikey screen-right (-x); facing the camera (+y) their inner hands are JJ's LEFT and Mikey's RIGHT
+    TJ = (0.85, I2Y + 1.0, 0); TM = (-0.85, I2Y + 1.0, 0)
     TCAM = Vector((0.0, I2Y + 7.2, float(arg("--tcz", default="1.0")))); TTGT = Vector((0.0, I2Y + 0.2, float(arg("--ttz", default="1.45"))))
-
+    for o in I2_TREE:   # tree moved to the back-left corner so the trunk never splits them
+        key(o, F, loc=(o.location.x + 1.0, o.location.y, o.location.z))
+    SHK = dict(lean=-10, head=(-12, 0, 0))
     if THUMB == "sign":
-        # inner hands grip the sign post (raised between them), outer hands up in shock
-        Pz(JJ, F, TJ, 180, rarm=(118, -32), relb=35, larm=(70, 62), lelb=70, head=(-6, -6, 4))
-        Pz(MK, F, TM, 180, larm=(118, -32), lelb=35, rarm=(70, 62), relb=70, head=(-6, 6, -4))
+        Pz(JJ, F, TJ, 180, larm=(66, 0), lelb=18, rarm=(75, 65), relb=75, **SHK)
+        Pz(MK, F, TM, 180, rarm=(66, 0), relb=18, larm=(75, 65), lelb=75, **SHK)
     else:
-        Pz(JJ, F, TJ, 180, **SHOCKA, head=(-6, -6, 4)); Pz(MK, F, TM, 180, **SHOCKA, head=(-6, 6, -4))
+        Pz(JJ, F, TJ, 180, rarm=(75, 65), larm=(75, 65), relb=75, lelb=75, **SHK); Pz(MK, F, TM, 180, rarm=(75, 65), larm=(75, 65), relb=75, lelb=75, **SHK)
     for c in (JJ, MK):
         face(c, "tshock", F); look(c, F, 0, 0); eyes(c, F, False)
     for d_ in JJ.drops["R"] + JJ.drops["L"] + MK.drops["R"] + MK.drops["L"]: key(d_, F, hide=True)
     sc.frame_set(F)
     if THUMB == "sign":
-        hj = JJ.arm.matrix_world @ JJ.P["R_Arm_Item"].head; hm = MK.arm.matrix_world @ MK.P["L_Arm_Item"].head
+        hj = JJ.arm.matrix_world @ JJ.P["L_Arm_Item"].head; hm = MK.arm.matrix_world @ MK.P["R_Arm_Item"].head
         print("THUMB_HANDS", [round(v, 3) for v in hj], [round(v, 3) for v in hm], flush=True)
-        px = 0.0; py = (hj.y + hm.y)/2; pz = (hj.z + hm.z)/2
-        post_top = pz + 0.6; BW, BH = 1.5, 0.72
-        post = tbox("sign_post", (px, py, (pz - 0.35 + post_top)/2), (0.14, 0.14, post_top - pz + 0.35), "oak_log.png")
-        board = tbox("sign_board", (px, py, post_top + BH/2 - 0.08), (BW, 0.09, BH), "oak_planks.png")
+        BW = abs(hj.x - hm.x) + 0.10; BH = BW/2
+        bx = (hj.x + hm.x)/2; by_ = (hj.y + hm.y)/2 + 0.02; bz = (hj.z + hm.z)/2 - 0.04
+        if bz + BH/2 > 1.36: bz = 1.36 - BH/2       # top of the sign stays under their chins
+        post = tbox("sign_post", (bx, by_ - 0.03, bz - BH/2 - 0.3), (0.12, 0.12, 0.7), "oak_log.png")
+        board = tbox("sign_board", (bx, by_, bz), (BW, 0.08, BH), "oak_planks.png")
         sm, stx = tex_mat("sign_face", os.path.join(A, "sign_trapped.png"))
         bpy.ops.mesh.primitive_plane_add(size=1, rotation=(R(90), 0, R(180)))
         fp = bpy.context.object; fp.name = "sign_face"; fp.scale = (BW*0.985, BH*0.97, 1)
-        fp.location = (px, py + 0.0455 + 0.002, post_top + BH/2 - 0.08); fp.data.materials.append(sm)
-        print("THUMB_SIGN", round(py, 3), round(post_top, 3), flush=True)
+        fp.location = (bx, by_ + 0.04 + 0.002, bz); fp.data.materials.append(sm)
+        print("THUMB_SIGN", round(BW, 3), round(bz, 3), flush=True)
     # clickable extras: shark fin circling, a broken raft plank floating, sparkles on the water
     for o in [FIN] + list(FIN.children) + [SHADOW]: key(o, F, hide=False)
     key(FIN, F, loc=(2.9, I2Y - 3.4, WL - 0.02), rot=(0, 0, R(160))); key(SHADOW, F, loc=(2.9, I2Y - 3.4, WL + 0.004), rot=(0, 0, R(160)))
