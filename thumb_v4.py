@@ -7,11 +7,11 @@ F = END
 CFG = {
     # hold: over = both raise both arms and hold the board's lower edge overhead; post = inner hands hold the stick high
     "A": dict(tod="day", tree="hide", hold="over", sp=0.60, cy=1.0, cam=(0.25, 6.0, 1.05), zcut=0.80, fill=(0.80, 0.90),
-              fin=(0.14, 0.20, 0.15), raft=(0.84, 0.26), vbias=0.02),
-    "B": dict(tod="day", tree="back", hold="over", sp=0.60, cy=0.25, cam=(1.4, 9.8, 1.25), zcut=None, fill=(0.84, 0.88),
+              fin=(0.12, 0.20, 0.13), raft=(0.87, 0.26), vbias=0.02),
+    "B": dict(tod="day", tree="hide", hold="over", sp=0.60, cy=0.25, cam=(1.4, 9.8, 1.25), zcut=None, fill=(0.84, 0.88),
               fin=(0.13, 0.30, 0.10), raft=(0.86, 0.30), vbias=0.0),
-    "C": dict(tod="day", tree="back", hold="post", sp=0.50, cy=1.0, cam=(1.25, 4.6, WL + 0.42), zcut=None, fill=(0.80, 0.88),
-              fin=(0.13, 0.16, 0.30), raft=None, vbias=0.0),
+    "C": dict(tod="day", tree="hide", hold="post", sp=0.50, cy=1.0, cam=(1.0, 3.9, WL + 0.50), zcut="front", fill=(0.78, 0.86),
+              fin=None, finw=(1.7, -1.05, 1.9), raft=None, vbias=0.03),
     "D": dict(tod="sunset", tree="back", hold="over", sp=0.60, cy=0.7, cam=(-1.7, 6.4, 0.80), zcut=0.15, fill=(0.80, 0.90),
               fin=(0.12, 0.27, 0.12), raft=(0.88, 0.30), vbias=0.0, sun=(0.80, 0.10)),
 }[V]
@@ -39,7 +39,7 @@ else:
 for c in (JJ, MK):
     face(c, "tshock", F); look(c, F, 0, 0); eyes(c, F, False)
 if not MOCK:   # JJ's mouth: open it as wide as Mikey's (it read as a dot in v3)
-    pkey(JJ.P["Lip"], F, scale=(2.45, 1, 1.05), loc=(0.35, 0, 0))
+    pkey(JJ.P["Lip"], F, scale=(3.4, 1, 1.4), loc=(0.35, 0, 0))
 for d_ in JJ.drops["R"] + JJ.drops["L"] + MK.drops["R"] + MK.drops["L"]: key(d_, F, hide=True)
 sc.frame_set(F)
 
@@ -55,8 +55,9 @@ if CFG["hold"] == "over":
     print("THUMB_HANDS", [[round(v, 3) for v in h] for h in hs], "head_top", round(head_top, 3), flush=True)
     x0 = min(h.x for h in hs) - 0.16; x1 = max(h.x for h in hs) + 0.16
     BW = x1 - x0; BH = BW/2.4; bx = (x0 + x1)/2
-    bz0 = max(sum(h.z for h in hs)/4 - 0.10, head_top + 0.04)
-    by_ = sum(h.y for h in hs)/4 - 0.07
+    # board held just BEHIND the heads (hands grip its lower edge in front), bottom edge level with the hair top
+    bz0 = max(min(h.z for h in hs) - 0.04, max(h.z for h in heads.values()) + 0.25 - 0.03)
+    by_ = (TJ[1] + TM[1])/2 - 0.30
     signtex = "sign_v4_wide.png"
 else:
     hs = [hand(JJ, "L"), hand(MK, "R")]
@@ -91,7 +92,9 @@ for h in heads.values():
     for d in ((0.32, 0, 0), (-0.32, 0, 0), (0, 0, 0.34), (0, 0, -0.30)): pts.append(h + Vector(d))
 for sx in (-0.5, 0.5):
     for sz in (-0.5, 0.5): pts.append(Vector((bx + sx*BW, by_, bz + sz*BH)))
-if CFG["zcut"] is not None:
+if CFG["zcut"] == "front":
+    for dx in (-1.5, 1.5): pts.append(Vector((dx, I2Y + 1.5, 0.0)))
+elif CFG["zcut"] is not None:
     for p in (TJ, TM):
         for dx in (-0.45, 0.45): pts.append(Vector((p[0] + dx, p[1], CFG["zcut"])))
 else:   # the whole island must show (top front edge + the dirt layer)
@@ -131,13 +134,29 @@ def water_at(u, v):
 # ---------------- shark fin + wake, raft wreck, glints ----------------
 finm.diffuse_color = (*srgb("3e4c5a"), 1)
 fin_ok = False
-if CFG["fin"]:
+def horizon_v(u):
+    lo, hi = 0.0, 1.0
+    if screen_ray(u, 0.0).z >= 0: return 0.0
+    for _ in range(30):
+        m_ = (lo + hi)/2
+        if screen_ray(u, m_).z < 0: lo = m_
+        else: hi = m_
+    return lo
+P = None
+if CFG.get("finw"):   # foreground fin: metres forward/right of the camera, and a scale
+    fwd_, rt_, s = CFG["finw"]
+    fh = screen_ray(0.5, 0.5); fh.z = 0; fh.normalize(); rh = Vector((fh.y, -fh.x, 0))
+    P = CAM + fh*fwd_ + rh*rt_; P.z = WL; sh = None
+elif CFG["fin"]:
     u, v, sh = CFG["fin"]
-    P = water_at(u, v)
-    if P is not None:
+    hv = horizon_v(u); v = min(v, hv - 0.03)
+    P = water_at(u, v) if v > 0 else None
+    print("THUMB_HORIZON", round(hv, 3), "fin v", round(v, 3), flush=True)
+if P is not None:
+    if True:
         dist = (P - CAM).length
         Hd = dist*36/cd.lens*9/16
-        s = max(1.0, sh*Hd/0.66)
+        if sh is not None: s = max(1.0, sh*Hd/0.66)
         d = (P - CAM); yawf = math.atan2(d.y, d.x) + R(90)
         for o in [FIN] + list(FIN.children) + [SHADOW]: key(o, F, hide=False)
         key(FIN, F, loc=(P.x, P.y, WL - 0.02*s), rot=(0, 0, yawf), scale=s)
@@ -151,7 +170,7 @@ if CFG["fin"]:
             fo.rotation_euler = (0, 0, yawf); fo.scale = (ll*s*0.55, ww*s*0.9, 1)
         fin_ok = True
         print("THUMB_FIN", [round(x, 2) for x in P], "scale", round(s, 2), flush=True)
-    else: print("THUMB_FIN_MISS", flush=True)
+else: print("THUMB_FIN_MISS", flush=True)
 for o in RAFT: key(o, F, hide=True)
 if CFG["raft"]:
     P = water_at(*CFG["raft"])
@@ -201,6 +220,10 @@ else:
     key(SUN_DISC, F, hide=False, loc=tuple(SUN_DISC.location), rot=tuple(SUN_DISC.rotation_euler))
     SUN.rotation_euler = sdir.to_track_quat("Z", "Y").to_euler(); SUN.keyframe_insert("rotation_euler", frame=F)
     SUN.data.energy = 4.0; SUN.data.color = srgb("ffa860"); SUN.data.angle = R(4)
+    SUN_DISC.scale = (0.55, 0.55, 0.55)
+    for n in SUN_DISC.active_material.node_tree.nodes:
+        if n.type == "BSDF_PRINCIPLED":
+            n.inputs["Base Color"].default_value = (*srgb("ffd36a"), 1); n.inputs["Emission Color"].default_value = (*srgb("ffc04a"), 1); n.inputs["Emission Strength"].default_value = 2.2
     FILL.data.energy = 0.6; FILL.data.color = srgb("c9b8ff")
     area(mid + camdir*4.2 - side*1.6 + Vector((0, 0, 1.2)), 520, 4.5, "ffd2b0")             # warm peach key so faces never go dark
     area(mid - camdir*2.6 - side*2.0 + Vector((0, 0, 2.0)), 1100, 2.5, "ff9a50")            # hot orange rim
@@ -245,8 +268,8 @@ for c in (JJ, MK):
             if o.type == "MESH": keep.add(o)
 for o in bpy.data.objects:
     if o.type in ("MESH", "CURVE") and o not in keep:
-        try: o.visible_camera = False
-        except Exception: pass
+        try: o.is_holdout = True          # still occludes (island block in front of legs), but renders transparent
+        except Exception: o.visible_camera = False
 r.film_transparent = True
 r.image_settings.color_mode = "RGBA"
 if ENGINE != "EEVEE":
