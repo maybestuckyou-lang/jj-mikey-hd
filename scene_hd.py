@@ -110,7 +110,7 @@ PICK = item("pickaxe", "iron_pickaxe.png", 0.62, side=True)
 
 # ---------------- characters: R-G rig ----------------
 class Char:
-    def __init__(self, name, skin, iris, sclera=(1, 1, 1), eye_h=1.0, eye_dy=0.0, mouth=None, brow="3a2016"):
+    def __init__(self, name, skin, iris, sclera=(1, 1, 1), eye_h=1.0, eye_dy=0.0, mouth=None, brow="3a2016", pup=(1.0, 1.0), lipb=(1.0, 1.0), reflect=True):
         with bpy.data.libraries.load(RIG, link=False) as (src, dst):
             dst.collections = ["R-G MC Rig v1.0"]
         col = dst.collections[0]; col.name = name + "_rig"; sc.collection.children.link(col)
@@ -146,9 +146,11 @@ class Char:
             self.P[n].rotation_mode = "XYZ"
         self.P["head"].rotation_mode = "XYZ"
         # eye colours (iris = R/L_eye_edit.001 'カラー', sclera = R/L_eye_edit 'カラー')
-        for s in ("R", "L"):
-            self.P[f"{s}_eye_edit.001"]["カラー"] = list(iris)
-            self.P[f"{s}_eye_edit"]["カラー"] = list(sclera)
+        # rig naming: iris = R_eye_edit.001 / L_eye_edit ; sclera = R_eye_edit / L_eye_edit.001
+        for ib, sb in (("R_eye_edit.001", "R_eye_edit"), ("L_eye_edit", "L_eye_edit.001")):
+            self.P[ib]["カラー"] = list(iris); self.P[sb]["カラー"] = list(sclera)
+            if "反射光" in self.P[ib].keys(): self.P[ib]["反射光"] = reflect
+        self.pup = pup; self.lipb = lipb
         if mouth: self.P["Mouse_edit"]["カラー"] = list(mouth)
         self.eye_h = eye_h; self.eye_dy = eye_dy
         # eyebrows + tears: small boxes parented to the head bone
@@ -156,24 +158,26 @@ class Char:
         bm_ = flat_mat(name+"_brow", srgb(brow))
         tm_ = flat_mat(name+"_tear", srgb("7fd6ff"), emit=0.6)
         self.brow = {}; self.tear = {}
-        for s, x in (("R", -0.122), ("L", 0.122)):
-            self.brow[s] = self._headbox(f"{name}_brow{s}", (x, -0.2625, 1.678 + (0.061*eye_h)/2 + 0.022 - 0.061*eye_dy), (0.13, 0.012, 0.024), bm_)
-            self.tear[s] = self._headbox(f"{name}_tear{s}", (x, -0.263, 1.62), (0.05, 0.012, 0.10), tm_)
+        for s, x in (("R", -0.115), ("L", 0.115)):
+            self.brow[s] = self._headbox(f"{name}_brow{s}", (x, -0.2603, 1.678 + (0.061*eye_h)/2 + 0.018 - 0.061*eye_dy), (0.12, 0.006, 0.022), bm_)
+            self.tear[s] = self._headbox(f"{name}_tear{s}", (x - 0.02*(1 if s == "R" else -1), -0.2606, 1.60), (0.045, 0.006, 0.11), tm_)
             self.tear[s].scale = (1, 1, 0.001)
-        self.brow_rest = {s: self.brow[s].location.copy() for s in "RL"}
-        self.tear_rest = {s: self.tear[s].location.copy() for s in "RL"}
         # default eye shape/position for this skin
         for s in ("R", "L"):
             pb = self.P[f"{s}_Eye"]; pb.scale = (eye_h, 1, 1); pb.location = (eye_dy, 0, 0)
 
     def _headbox(self, n, center_w, size, mat):
+        # pivot empty carries the bone-space compensation; the box itself has world-aligned local axes
+        pv = bpy.data.objects.new(n + "_pv", None); sc.collection.objects.link(pv)
+        pv.parent = self.arm; pv.parent_type = "BONE"; pv.parent_bone = "head"
+        bpy.context.view_layer.update()
+        pv.matrix_world = Matrix.Translation(center_w)
         bpy.ops.mesh.primitive_cube_add(size=1)
         o = bpy.context.object; o.name = n; o.scale = size
         bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
         o.data.materials.append(mat)
-        o.parent = self.arm; o.parent_type = "BONE"; o.parent_bone = "head"
-        bpy.context.view_layer.update()
-        o.matrix_world = Matrix.Translation(center_w)
+        o.parent = pv; o.matrix_parent_inverse = Matrix.Identity(4); o.location = (0, 0, 0)
+        o.visible_shadow = False
         return o
 
 C_ = {}
@@ -209,7 +213,7 @@ def pose(c, f, loc, yaw, rarm=(0, 0), larm=(0, 0), relb=0, lelb=0, rleg=0, lleg=
 EXPR = {
     #          eye scale(v,h) pupil  upperlid(x,slant) lowerlid  lip(scale v, w, y-off)  brow(dz, slant)  tears
     "neutral": ((1.0, 1.0), 1.0, (0.0, 0), 0.0, (1.0, 1.0, 0.0), (0.0, 0), 0),
-    "happy":   ((1.0, 1.0), 1.0, (0.0, 0), 0.6, (0.8, 1.9, 0.0), (0.020, -8), 0),
+    "happy":   ((1.0, 1.0), 1.0, (0.0, 0), 1.0, (0.8, 1.9, 0.0), (0.020, -8), 0),
     "shock":   ((1.25, 1.1), 0.5, (-0.5, 0), 0.0, (1.8, 1.1, 0.3), (0.035, 0), 0),
     "angry":   ((1.0, 1.0), 0.9, (0.45, 22), 0.2, (0.7, 1.4, 0.0), (-0.015, 24), 0),
     "smug":    ((1.0, 1.0), 1.0, (0.55, -6), 0.25, (0.7, 1.6, 0.0), (0.010, -14), 0),
@@ -222,14 +226,14 @@ def face(c, kind, f):
     for s in ("R", "L"):
         sg = 1 if s == "R" else -1
         pkey(P[f"{s}_Eye"], f, scale=(c.eye_h*es[0], 1, es[1]), loc=(c.eye_dy, 0, 0))
-        pkey(P[f"{s}_Upper_Eyelid"], f, loc=(ul[0], 0, 0), rot=(0, R(sg*ul[1]), 0))
+        pkey(P[f"{s}_Upper_Eyelid"], f, loc=(ul[0], 0, 0), rot=(0, R(ul[1]), 0))  # rig mirrors L/R tilt itself
         pkey(P[f"{s}_Lower_Eyelid"], f, loc=(ll, 0, 0))
-        b = c.brow[s]; br = c.brow_rest[s]
-        key(b, f, loc=(br.x, br.y, br.z + brow[0] + 0.061*c.eye_h*(es[0]-1)/2), rot=(0, R(sg*brow[1]), 0))
+        b = c.brow[s]
+        key(b, f, loc=(0, 0, brow[0] + 0.061*c.eye_h*(es[0]-1)/2), rot=(0, R(sg*brow[1]), 0))
         t = c.tear[s]
         key(t, f, scale=(1, 1, 1.0 if tears else 0.001))
-    pkey(P["Pupils_Position"], f, scale=(pup, 1, pup))
-    pkey(P["Lip"], f, scale=(lip[0], 1, lip[1]), loc=(lip[2], 0, 0))
+    pkey(P["Pupils_Position"], f, scale=(pup*c.pup[0], 1, pup*c.pup[1]))
+    pkey(P["Lip"], f, scale=(lip[0]*c.lipb[0], 1, lip[1]*c.lipb[1]), loc=(lip[2], 0, 0))
     C_.setdefault(c.name, []).append(f)
 
 def blink(c, f):
@@ -241,8 +245,8 @@ def blinks(c, start, end, every=(48, 90), seed=1):
 def look(c, f, x=0.0, z=0.0):  # pupils: x down+, z = character's right+
     pkey(c.P["Pupils_Position"], f, loc=(x, 0, z))
 
-JJ = Char("JJ", os.path.join(A, "jj_skin_noeyes.png"), iris=srgb("3fb6ea"), sclera=srgb("f4f4ff"), eye_h=2.0, eye_dy=0.5, brow="3b2119")
-MK = Char("Mikey", os.path.join(A, "mikey_skin_noface.png"), iris=srgb("101010"), sclera=srgb("ffffff"), eye_h=1.0, eye_dy=0.0, mouth=srgb("3a0d08"), brow="1f5a12")
+JJ = Char("JJ", os.path.join(A, "jj_skin_noeyes.png"), iris=srgb("2f9fe0"), sclera=srgb("f4f4ff"), eye_h=2.0, eye_dy=0.5, brow="3b2119", pup=(0.8, 0.62), lipb=(0.55, 0.6), mouth=srgb("6b3a2e"))
+MK = Char("Mikey", os.path.join(A, "mikey_skin_noface.png"), iris=srgb("101010"), sclera=srgb("ffffff"), eye_h=1.0, eye_dy=0.0, mouth=srgb("3a0d08"), brow="1f5a12", pup=(0.75, 0.75), lipb=(0.9, 1.0))
 
 # pickaxe in JJ's right hand (bone R_Arm_Item), rest pose: arm hangs, hand at z~0.76
 bpy.context.view_layer.update()
