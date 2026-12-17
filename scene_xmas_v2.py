@@ -219,7 +219,7 @@ def lamp(x, y):
     tbox("lamp_post", (x, y, 1.0), (0.18, 0.18, 2.0), "spruce_planks.png")
     box("lamp_glow", (x, y, 2.15), (0.4, 0.4, 0.4), glow_l)
     plight((x, y, 2.2), 55, "ffc878", 0.25, shadow=False)
-for (lx, ly) in ((-3.5, -2.5), (3.5, -2.5), (-5, 3), (5.5, 3.5), (7.5, -3.5)):
+for (lx, ly) in ((-7.2, -3.2), (9.6, -1.0), (-5, 3), (5.5, 3.5), (7.5, -3.5)):   # v2: front lamps moved out of the gag sightlines
     lamp(lx, ly)
 # far snowy hills ring
 rr = random.Random(9)

@@ -44,6 +44,13 @@ def bone_attach(c, bone, ob, off=(0, 0, 0)):
     bpy.context.view_layer.update(); pv.matrix_world = Matrix.Translation(pt + Vector(off))
     ob.parent = pv; ob.matrix_parent_inverse = Matrix.Identity(4); ob.location = (0, 0, 0)
 bone_attach(MK, "R_Arm_Bottom", PLUGH, (0, -0.06, 0.02))
+# v2 frosting: cream patches + a cherry on JJ's face (replaces the textured smear)
+_cream = flat_mat("frosting", srgb("fbf3e6")); _cherry = flat_mat("cherry", srgb("d81f2a"), emit=0.2)
+SMEAR = [] if MOCK else [JJ._headbox("JJ_frost" + n, c_, sz, m_) for n, c_, sz, m_ in (
+    ("F", (0.02, -0.266, 1.84), (0.26, 0.012, 0.07), _cream), ("R", (-0.15, -0.266, 1.57), (0.13, 0.012, 0.1), _cream),
+    ("L", (0.16, -0.266, 1.6), (0.11, 0.012, 0.08), _cream), ("N", (0.04, -0.267, 1.66), (0.08, 0.012, 0.06), _cream),
+    ("C", (0.08, -0.272, 1.885), (0.05, 0.02, 0.05), _cherry))]
+for o in SMEAR: o.scale = (0.001, 0.001, 0.001); o.hide_render = True
 def shot2(name, f0, f1, path, lens=30, fstop=None, shake=(), punch=False):
     L = lens
     if punch: L = [(f0, lens*0.72), (f0 + 3, lens*1.07), (f0 + 6, lens)]
@@ -70,6 +77,7 @@ def head_frame(c, fr):
     return HEADF[k]
 def CU(name, f0, f1, c, fr, dist=1.45, side=0.0, up=0.05, lens=40, push=0.12, punch=True, shake=0.03, fstop=4.0, tz=-0.04, follow=False):
     """close-up in front of c's face (evaluated at frame fr, or every frame if follow), side = degrees around the head"""
+    dist = dist*1.3; lens = lens*0.92                     # QA: CUs a bit looser so the whole head + shoulders read
     def p(f):
         h, fw = head_frame(c, f if follow else fr)
         fwh = Vector((fw.x, fw.y, 0)); fwh = fwh.normalized() if fwh.length > 1e-3 else Vector((0, -1, 0))
@@ -161,8 +169,8 @@ def cake_gag(FI, girl_turn=True, pre=50, cake_show=True):
 # ======================= S1 HOOK 1-100 =======================
 FIH = 36
 gH = cake_gag(FIH)
-SHOT("01a_hook_wide", 1, 31, (-3.4, -3.9, 1.45), (-1.0, 0.6, 1.05), (-3.1, -3.6, 1.45), (-0.9, 0.6, 1.1), lens=26)
-CU("01b_hook_cu", 32, 100, JJ, FIH + 14, dist=1.5, side=8, lens=38, push=0.18, punch=False, shake=0)
+SHOT("01a_hook_wide", 1, 31, (-2.9, -3.1, 1.4), (-1.0, 0.6, 1.1), (-2.7, -2.9, 1.4), (-0.9, 0.6, 1.15), lens=26)
+CU("01b_hook_cu", 32, 100, JJ, FIH + 14, dist=1.5, side=35, lens=38, push=0.16, punch=False, shake=0)
 for (a, b, am) in ((FIH, FIH + 8, 0.06),): SHOTS[-1]["shake"] = [(a, b, am)]
 SHOTS[-1]["lens"] = [(32, 34), (FIH, 34), (FIH + 3, 44), (FIH + 6, 40), (FIH + 16, 40), (FIH + 19, 50), (FIH + 22, 47)]   # punch on impact + on the freeze
 K(JJ, FIH + 30, "smooth"); HOLD(JJ, FIH + 30, 34)
@@ -198,7 +206,8 @@ ACT(JJ, 233, 6, pose="love", sq=0.9); sway(JJ, 240, 280, period=28, deg=6)
 hearts(236, (JA[0], JA[1] - 0.3, 2.1), n=8, life=40, seed=1)
 CU("03c_jj_love", 233, 280, JJ, 250, dist=1.35, side=10, lens=40, push=0.14)
 # 3d Mikey sees it, grins: thumbs up "I'll help!"
-K(JJ, 281, "smooth"); HOLD(JJ, 281, 40)
+K(JJ, 281, "smooth"); HOLD(JJ, 281, 12)
+TURN(JJ, 296, cheat(JA, MA, (0.6, -3.4), 35), n=4); face(JJ, "neutral", 298)
 TURN(MK, 281, face_yaw(MA, JA) - 20, n=4); face(MK, "smug", 283)
 ACT(MK, 290, 6, pose="thumbs", sq=0.9); face(MK, "joy", 292); bob(MK, 298, 318, period=8, amp=0.06)
 SHOT("03d_mikey_help", 281, 318, (0.6, -3.4, 1.6), (-2.4, -2.0, 1.4), (0.45, -3.25, 1.6), (-2.4, -2.0, 1.4), lens=30)
@@ -220,14 +229,14 @@ hat = SM_BLOCKS[3]
 key(hat, 383, scale=(0.001, 0.001, 0.001)); key(hat, 384, scale=(0.35, 0.35, 0.16)); key(hat, 386, scale=(1.18, 1.18, 0.53)); key(hat, 388, scale=(1, 1, 0.45))
 for o in SM_FACE: popin(o, 390)
 sparkle(392, (SM0[0], SM0[1], 2.4), n=14, seed=3)
-yJ4 = cheat(J4, SM0, (-2.0, -5.2), 45)
+yJ4 = cheat(J4, SM0, (-0.9, -4.9), 45)
 off(GL, 357); K(GL, 357, "hold", loc=(GT[0], GT[1], 0), yaw=YGT_C, pose="idle", ra0=130, ra1=-20, relb=35)
 hammer(GL, 357, 470, period=12, arm="r", amp=-25)
 K(JJ, 357, "hold", loc=J4, yaw=yJ4, pose="reach"); face(JJ, "happy", 357)
 hammer(JJ, 357, 390, period=8, arm="b", amp=30)
 ACT(JJ, 394, 5, pose="hips", sq=0.9); face(JJ, "joy", 396); bob(JJ, 400, 414, period=7, amp=0.05)
 off(MK, 357)
-SHOT("04a_build", 357, 414, (-2.0, -5.2, 1.55), (-3.4, -1.0, 1.25), (-2.2, -4.7, 1.55), (-3.4, -1.0, 1.3), lens=30)
+SHOT("04a_build", 357, 414, (-0.9, -4.9, 1.55), (-3.4, -1.0, 1.25), (-1.1, -4.5, 1.55), (-3.4, -1.0, 1.3), lens=30)
 # 4b Mikey runs in: "I'll take it to her!"  (thumbs up), grabs the rope
 MR0 = add(SM0, DV, 2.0)
 K(MK, 414, "hold", loc=(-6.0, 0.4, 0), yaw=face_yaw((-6.0, 0.4), MR0), pose="idle", pitch=0, roll=0)
@@ -282,8 +291,8 @@ for i, o in enumerate(SM_FLY):
         t = (f - FH - 1)/(FL - FH - 1); p = p0.lerp(p1, t) + Vector((0, 0, (2.2 + 0.4*i)*4*t*(1 - t)))
         key(o, f, loc=tuple(p), rot=(t*(4 + i), t*(2 + i), R(YS)), scale=sc_)
     show(o, FH + 1, FL)
-puff(FL, (LSM[0], LSM[1], 0.4), 2.0, seed=FL)
-particles(FL, (LSM[0], LSM[1], 0.5), n=22, up=(3.0, 5.5), spread=2.2, size=0.18, mat=splash_m, life=24, seed=FL + 3)
+puff(FL, (LSM[0], LSM[1], 0.4), 1.3, seed=FL)
+particles(FL, (LSM[0], LSM[1], 0.5), n=18, up=(3.0, 5.0), spread=1.3, size=0.12, mat=splash_m, life=24, seed=FL + 3)
 particles(FL, (LSM[0], LSM[1], 0.5), n=8, up=(2.0, 4.0), spread=1.6, size=0.16, mat=blockmat("pink_wool.png", os.path.join(T, "pink_wool.png")), life=22, seed=FL + 4)
 # girl turns at the noise, gets blasted with snow
 TURN(GL, FH - 2, face_yaw(GT, (0.0, -3.5)), n=4, pose="idle"); face(GL, "neutral", FH)
@@ -291,7 +300,7 @@ ACT(GL, FL - 1, 4, pose="shock", sq=0.9, antic=0.0); face(GL, "shock", FL + 1)
 popin(SNOWHAT, FL + 3); show(SNOWHAT, FL + 3, 576)
 tremble(GL, FL + 4, FL + 20, 1.2)
 SHOT("04c_pull_crash", 451, FH + 6, (3.0, -1.9, 1.5), (-1.5, 0.3, 0.9), (3.1, -1.7, 1.5), (-1.0, 0.4, 0.95), lens=24, shake=[(FH, FH + 6, 0.05)])
-CU("04d_girl_snow", FH + 7, FH + 40, GL, FL + 10, dist=2.3, side=-10, up=-0.1, lens=30, push=0.08, punch=True, shake=0.05, fstop=None, tz=-0.35)
+CU("04d_girl_snow", FH + 7, FH + 40, GL, FL + 10, dist=2.2, side=-10, up=0.0, lens=30, push=0.08, punch=True, shake=0.05, fstop=None, tz=-0.15)
 # JJ reaction CU
 F4R = FH + 41
 K(JJ, 450, "smooth"); TURN(JJ, 452, face_yaw(J4, LSM) - 35, n=4, pose="idle")
@@ -330,17 +339,17 @@ K(MK, S5b + 30, "smooth"); TURN(MK, S5b + 30, face_yaw(MLP, (4.5, -4.2)), n=4, p
 show_tree(PLUG, S5, S5 + 236); PLUG.location = (PLUG_P[0], PLUG_P[1], 0.275)
 show(PCABLE, S5, S5 + 236); PCABLE.location = ((PLUG_P[0] + LT[0])/2, (PLUG_P[1] + LT[1])/2, 0.04)
 PCABLE.scale = (math.hypot(PLUG_P[0] - LT[0], PLUG_P[1] - LT[1]), 1, 1); PCABLE.rotation_euler = (0, 0, math.atan2(PLUG_P[1] - LT[1], PLUG_P[0] - LT[0]))
-SHOT("05b_more_lights", S5b, S5b + 41, (4.6, -4.6, 1.6), (4.5, 0.0, 1.45), (4.6, -4.3, 1.6), (4.5, 0.0, 1.5), lens=27)
+SHOT("05b_more_lights", S5b, S5b + 41, (4.6, -4.4, 1.6), (4.5, 0.0, 1.45), (4.6, -4.1, 1.6), (4.5, 0.0, 1.5), lens=26)
 # 5c plug in: lights blaze, overload, BOOM, garland drops onto JJ, Mikey blown onto his butt
 S5c = S5b + 42
 FB = S5c + 26
 show(PLUGH, S5b, FB + 30)
-K(MK, S5c, "smooth"); TURN(MK, S5c, cheat(MLP, PLUG_P, (4.4, -5.6), 45), n=4, pose="idle", ra0=150, ra1=-10, relb=20)
+K(MK, S5c, "smooth"); TURN(MK, S5c, cheat(MLP, PLUG_P, (4.5, -4.5), 45), n=4, pose="idle", ra0=150, ra1=-10, relb=20)
 face(MK, "determined", S5c + 2)
 ACT(MK, S5c + 8, 5, ra0=60, relb=10, lean=25, antic=0.35); face(MK, "joy", S5c + 13)
 for m in list(LBULB_M.values()) + list(BIGB_M.values()):
     b = m.node_tree.nodes["Principled BSDF"]; sock = b.inputs["Emission Strength"]
-    for f, en in ((S5c + 12, 6.0), (S5c + 16, 14.0), (S5c + 18, 8.0), (S5c + 21, 22.0), (S5c + 23, 12.0), (FB - 1, 30.0), (FB, 0.0)):
+    for f, en in ((S5c + 12, 6.0), (S5c + 16, 11.0), (S5c + 18, 7.0), (S5c + 21, 15.0), (S5c + 23, 9.0), (FB - 1, 18.0), (FB, 0.0)):
         sock.default_value = en; sock.keyframe_insert("default_value", frame=f)
 for f in range(S5c + 14, FB + 1, 2):                      # the little tree trembles
     pass
@@ -365,7 +374,7 @@ particles(FB + 14, (JL[0], JL[1], 2.1), n=12, up=(0.6, 1.4), spread=0.4, size=0.
 K(MK, FB, "smooth"); K(MK, FB + 4, "snap", loc=(MLP[0] + 0.5, MLP[1] - 0.3, 0.3), pose="fly", lean=-20)
 K(MK, FB + 9, "in", loc=(MLP[0] + 0.7, MLP[1] - 0.4, SIT_Z + 0.02), pose="sled", lean=-10); K(MK, FB + 11, "snap", sq=0.85); K(MK, FB + 14, "back", sq=1.0)
 face(MK, "shock", FB + 1)
-SHOT("05c_boom", S5c, FB + 16, (4.4, -5.6, 1.7), (4.6, 0.0, 1.5), (4.4, -5.3, 1.7), (4.4, 0.0, 1.4), lens=24, shake=[(FB, FB + 10, 0.08)])
+SHOT("05c_boom", S5c, FB + 16, (4.5, -4.5, 1.65), (4.5, 0.0, 1.5), (4.5, -4.3, 1.65), (4.4, 0.0, 1.4), lens=24, shake=[(FB, FB + 10, 0.08)])
 F5R = FB + 17
 face(JJ, "angry", F5R + 10)
 CU("05d_jj_tangled", F5R, F5R + 35, JJ, F5R + 12, dist=1.5, side=8, lens=36, push=0.1)
@@ -416,7 +425,7 @@ show(CAKE_M, S6b + 30, FI2 - 12)
 off(JJ, S6 + 71) if False else None
 SHOT("06d_sled_ride", S6c + 30, S6c + 59, (-6.0, -1.7, 0.9), (-9.0, 0.4, 0.75), (-4.6, -1.6, 0.95), (-6.0, 0.4, 0.8), lens=26)
 SHOT("06e_cake_wide", S6c + 60, FI2 - 4, (-3.4, -3.9, 1.45), (-1.0, 0.6, 1.05), (-3.2, -3.7, 1.45), (-0.9, 0.6, 1.1), lens=26)
-CU("06f_cake_cu", FI2 - 3, FI2 + 40, JJ, FI2 + 14, dist=1.5, side=-8, lens=40, push=0.12, punch=False, shake=0)
+CU("06f_cake_cu", FI2 - 3, FI2 + 40, JJ, FI2 + 14, dist=1.5, side=35, lens=40, push=0.12, punch=False, shake=0)
 SHOTS[-1]["shake"] = [(FI2, FI2 + 8, 0.06)]; SHOTS[-1]["lens"] = [(FI2 - 3, 36), (FI2, 36), (FI2 + 3, 46), (FI2 + 6, 42), (FI2 + 16, 42), (FI2 + 19, 52), (FI2 + 22, 48)]
 K(JJ, FI2 + 30, "smooth"); HOLD(JJ, FI2 + 30, 30)
 F6G = FI2 + 41
@@ -459,7 +468,7 @@ for f in range(S8u + 1, S8u + 36):
 steps(MK, S8u + 1, S8u + 35, run=True, arms=False)
 for i in range(3):
     lo = box("stack_lantern", (0, 0, 0), (0.34, 0.34, 0.36), LANT_M); attach(lo, MK.root, (0, -0.52, 1.05 + 0.4*i)); show(lo, S8u, S8u + 35)
-SHOT("08u_run_up", S8u, S8u + 35, (1.4, 20.6, 4.7), (0.2, 15.2, 2.0), (1.2, 20.6, 4.7), (0.2, 16.4, 2.6), lens=30)
+SHOT("08u_run_up", S8u, S8u + 35, (1.3, 19.2, 6.0), (0.2, 15.0, 1.9), (1.1, 19.2, 6.0), (0.2, 16.2, 2.6), lens=30)
 S8 = S8u + 36
 ORDER = sorted(HEART, key=lambda o: math.atan2(o.location.x, -(o.location.z - (HILL_Z + 3.5))))
 HB = HEART_Y + 1.0
@@ -472,7 +481,7 @@ HEART_L.data.energy = 110.0; HEART_L.data.keyframe_insert("energy", frame=S8 + 8
 K(MK, S8, "hold", loc=(-3.2, HB, HILL_Z), yaw=30, pose="reach", pitch=0, roll=0); face(MK, "effort", S8)
 MOVE(MK, S8 + 2, S8 + 74, (3.2, HB, HILL_Z), yaw=30, ease="lin", pose="reach"); steps(MK, S8 + 2, S8 + 74, run=False, arms=False)
 hammer(MK, S8 + 2, S8 + 74, period=8, arm="b", amp=25)
-SHOT("08a_build_heart", S8, S8 + 41, (-2.2, HEART_Y - 4.6, HILL_Z + 1.6), (-1.0, HEART_Y + 0.3, HILL_Z + 1.6), (-1.6, HEART_Y - 4.3, HILL_Z + 1.7), (0.3, HEART_Y + 0.3, HILL_Z + 1.7), lens=30)
+SHOT("08a_build_heart", S8, S8 + 41, (-2.0, HEART_Y - 6.0, HILL_Z + 1.8), (-0.8, HEART_Y + 0.3, HILL_Z + 2.5), (-1.4, HEART_Y - 5.7, HILL_Z + 1.9), (0.3, HEART_Y + 0.3, HILL_Z + 2.6), lens=24)
 S8b = S8 + 42
 K(MK, S8b + 33, "smooth"); MOVE(MK, S8b + 34, S8b + 44, (4.6, HEART_Y - 1.0, HILL_Z), yaw=-20); steps(MK, S8b + 34, S8b + 44, run=True)
 ACT(MK, S8b + 45, 4, pose="cheer", sq=0.85); face(MK, "joy", S8b + 45)
@@ -492,14 +501,14 @@ S8d = S8c + 48
 off(GL, S8d)
 K(JJ, S8d, "hold", loc=(JBN[0], JBN[1], 0.56 + SIT_Z), yaw=0, pose="sit", hn=18, pitch=0, roll=0); face(JJ, "sad", S8d)
 MB = (JBN[0] - 1.0, JBN[1] - 0.45)
-K(MK, S8d, "hold", loc=MB, yaw=cheat(MB, JBN, (2.2, -5.6), 45), pose="reach", pitch=0, roll=0); face(MK, "joy", S8d)
+K(MK, S8d, "hold", loc=MB, yaw=cheat(MB, JBN, (5.6, -7.6), 45), pose="reach", pitch=0, roll=0); face(MK, "joy", S8d)
 TURN(JJ, S8d + 8, face_yaw(JBN, MB) + 20, n=4, pose="sit", hn=0); face(JJ, "neutral", S8d + 10)
 K(JJ, S8d + 16, "smooth", loc=(JBN[0], JBN[1], 0.56 + SIT_Z))
 ACT(JJ, S8d + 17, 5, loc=(JBN[0] - 0.2, JBN[1] - 0.3, 0), pose="idle", rarm=(70, -10), relb=10, antic=0.1)
 face(JJ, "sad", S8d + 22)
-MOVE(MK, S8d + 22, S8d + 47, (MB[0] - 2.6, MB[1] + 0.2), ease="lin", pose="idle", larm=(-30, 10), lelb=10); steps(MK, S8d + 22, S8d + 47, arms=False)
-MOVE(JJ, S8d + 24, S8d + 47, (MB[0] - 1.6, MB[1] + 0.1), ease="lin", pose="idle", rarm=(70, -10), relb=10); steps(JJ, S8d + 24, S8d + 47, arms=False)
-SHOT("08d_drag_jj", S8d, S8d + 47, (2.4, -5.8, 1.5), (5.6, -3.1, 1.0), (2.0, -5.6, 1.5), (4.9, -3.0, 1.05), lens=28)
+MOVE(MK, S8d + 22, S8d + 47, (MB[0] - 2.6, MB[1] + 0.2), yaw=-45, ease="lin", pose="idle", larm=(-30, 10), lelb=10); steps(MK, S8d + 22, S8d + 47, arms=False)
+MOVE(JJ, S8d + 24, S8d + 47, (MB[0] - 1.4, MB[1] + 0.1), yaw=-40, ease="lin", pose="idle", rarm=(70, -10), relb=10); steps(JJ, S8d + 24, S8d + 47, arms=False)
+SHOT("08d_drag_jj", S8d, S8d + 47, (5.6, -7.6, 1.55), (5.4, -3.1, 1.0), (5.0, -7.4, 1.55), (4.7, -3.0, 1.05), lens=28)
 E8 = S8d + 47
 
 # ======================= S9 PAYOFF =======================
@@ -526,19 +535,19 @@ GK = (JH[0] + 0.5, JH[1] - 0.06)
 FK = S9d + 30
 K(JJ, S9d, "hold", pose="love", ra0=20, la0=20, relb=40, lelb=40, hn=6)
 K(GL, S9d, "smooth", loc=(GH[0], GH[1], HILL_Z))
-MOVE(GL, S9d + 4, S9d + 22, GK, yaw=cheat(GK, JH, (0.9, JH[1] - 2.6), 65), pose="love"); steps(GL, S9d + 4, S9d + 22, arms=False)
+MOVE(GL, S9d + 4, S9d + 22, GK, yaw=cheat(GK, JH, (-0.9, JH[1] - 2.6), 60), pose="love"); steps(GL, S9d + 4, S9d + 22, arms=False)
 K(GL, FK - 2, "smooth", lean=14, ht=12, hl=-14)
 eyes(GL, FK - 4, True); eyes(GL, FK + 10, False)
 ACT(GL, FK + 12, 5, loc=(GK[0] + 0.25, GK[1], HILL_Z), yaw=YGH, pose="hands_mouth", lean=0, antic=0.1); face(GL, "giggle", FK + 14)
 hearts(FK, (JH[0] + 0.2, JH[1] - 0.2, HILL_Z + 1.9), n=12, life=46, spread=0.7, seed=21, scale=1.3)
 sparkle(FK, (JH[0] + 0.25, JH[1], HILL_Z + 1.8), n=18, seed=22, mat=heart_m)
 face(JJ, "shock", FK + 1); ACT(JJ, FK + 1, 3, sq=1.08, antic=0.0, ease="snap")
-SHOT("09d_kiss", S9d, S9d + 59, (0.9, JH[1] - 2.6, HILL_Z + 1.75), (0.0, JH[1], HILL_Z + 1.66), (0.75, JH[1] - 2.2, HILL_Z + 1.75), (-0.05, JH[1], HILL_Z + 1.68), lens=32, fstop=4)
+SHOT("09d_kiss", S9d, S9d + 59, (-1.1, JH[1] - 2.7, HILL_Z + 1.75), (-0.1, JH[1], HILL_Z + 1.66), (-0.95, JH[1] - 2.3, HILL_Z + 1.75), (-0.1, JH[1], HILL_Z + 1.68), lens=32, fstop=4)
 S9e = S9d + 60
 face(JJ, "love", S9e); K(JJ, S9e, "snap", sq=1.0)
 tremble(JJ, S9e + 2, S9e + 46, 0.9)
 hearts(S9e + 2, (JH[0], JH[1] - 0.35, HILL_Z + 2.1), n=8, life=40, seed=23)
-CU("09e_jj_frozen", S9e, S9e + 47, JJ, S9e + 10, dist=1.3, side=6, lens=42, push=0.12, shake=0.03)
+CU("09e_jj_frozen", S9e, S9e + 47, JJ, S9e + 10, dist=1.3, side=-30, lens=42, push=0.12, shake=0.03)
 S9f = S9e + 48
 LIE = (JH[0] + 0.12*fwd2(YJH)[0], JH[1] + 0.12*fwd2(YJH)[1], HILL_Z + 0.125)
 HEADL = (LIE[0] - 1.7*fwd2(YJH)[0], LIE[1] - 1.7*fwd2(YJH)[1])
@@ -548,7 +557,7 @@ K(JJ, S9f + 18, "in", loc=LIE, pitch=-90, pose="lie")
 K(JJ, S9f + 20, "snap", sq=0.85); K(JJ, S9f + 24, "back", sq=1.0)
 puff(S9f + 18, (LIE[0], LIE[1], HILL_Z + 0.1), 1.4, seed=S9f)
 face(JJ, "love", S9f + 18)
-SHOT("09f_faint", S9f, S9f + 47, (2.4, JH[1] - 3.2, HILL_Z + 1.5), (JH[0], JH[1] + 0.2, HILL_Z + 0.9), (2.2, JH[1] - 3.0, HILL_Z + 1.55), (JH[0], JH[1] + 0.4, HILL_Z + 0.6), lens=28, shake=[(S9f + 18, S9f + 26, 0.04)])
+SHOT("09f_faint", S9f, S9f + 47, (-3.0, JH[1] - 2.7, HILL_Z + 1.5), (JH[0] - 0.3, JH[1] + 0.5, HILL_Z + 0.9), (-2.8, JH[1] - 2.5, HILL_Z + 1.55), (JH[0] - 0.4, JH[1] + 0.7, HILL_Z + 0.6), lens=28, shake=[(S9f + 18, S9f + 26, 0.04)])
 S9f2 = S9f + 48
 K(GL, S9f2 - 4, "smooth"); TURN(GL, S9f2 - 3, face_yaw((GK[0] + 0.25, GK[1]), HEADL) - 20, n=4, pose="hands_mouth", hn=22); face(GL, "giggle", S9f2)
 bob(GL, S9f2 + 2, S9f2 + 29, period=8, amp=0.05)
@@ -562,16 +571,16 @@ bob(MK, S9g + 16, END, period=10, amp=0.06)
 eyes(MK, S9g + 22, True) if False else None
 CU("09g_mikey_thumbs", S9g, S9g + 47, MK, S9g + 16, dist=1.6, side=0, lens=36, push=0.08)
 S9h = S9g + 48
-hearts(S9h, (HEADL[0], HEADL[1], HILL_Z + 0.7), n=8, life=56, spread=0.4, rise=0.8, seed=31)
-hearts(S9h + 28, (HEADL[0], HEADL[1], HILL_Z + 0.7), n=6, life=56, spread=0.4, rise=0.8, seed=32)
+hearts(S9h, (HEADL[0], HEADL[1], HILL_Z + 0.4), n=8, life=56, spread=0.55, rise=0.45, seed=31)
+hearts(S9h + 28, (HEADL[0], HEADL[1], HILL_Z + 0.4), n=6, life=56, spread=0.55, rise=0.45, seed=32)
 def _dream(f):
     h, fw = head_frame(JJ, S9h + 10); k = (f - S9h)/59
     bk = Vector((fwd2(YJH)[0], fwd2(YJH)[1], 0))
-    return (tuple(h + bk*(0.5 - 0.08*k) + Vector((0, 0, 1.25 - 0.12*k))), tuple(h))
+    return (tuple(h + bk*(0.55 - 0.08*k) + Vector((0, 0, 1.6 - 0.12*k))), tuple(h))
 shot2("09h_dreamy", S9h, S9h + 59, _dream, lens=30)
 S9i = S9h + 60
 TURN(GL, S9i + 2, face_yaw((GK[0] + 0.25, GK[1]), (0.4, HEART_Y - 7.6)), n=5, pose="hands_mouth"); face(GL, "giggle", S9i + 4)
-SHOT("09i_final", S9i, S9i + 69, (0.4, HEART_Y - 7.2, HILL_Z + 1.9), (0.3, HEART_Y - 0.5, HILL_Z + 2.2), (0.4, HEART_Y - 8.4, HILL_Z + 2.3), (0.3, HEART_Y - 0.5, HILL_Z + 2.5), lens=28)
+SHOT("09i_final", S9i, S9i + 69, (0.0, HEART_Y - 7.6, HILL_Z + 1.9), (0.0, HEART_Y - 0.8, HILL_Z + 1.8), (0.0, HEART_Y - 8.8, HILL_Z + 2.3), (0.0, HEART_Y - 0.8, HILL_Z + 2.1), lens=28)
 E9 = S9i + 69
 print("STORY_END", E9, "END", END)
 assert E9 == END, f"story ends at {E9}, END={END}"
