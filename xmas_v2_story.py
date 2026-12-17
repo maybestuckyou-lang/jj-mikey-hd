@@ -133,14 +133,14 @@ def cake_gag(FI, girl_turn=True, pre=50, cake_show=True):
     K(JJ, FI - 16, "smooth", yaw=yJ0, pose="love")
     TURN(JJ, FI - 15, yJ1, n=4, pose="shock"); face(JJ, "shock", FI - 13)
     HOLD(JJ, FI - 10)
-    hit = Vector((JC[0], JC[1], 0)) + fwd(yJ1)*0.4 + Vector((0, 0, 1.70))
+    hit = Vector((JC[0], JC[1], 0)) + fwd(yJ1)*0.33 + Vector((0, 0, 1.70))
     K(JJ, FI, "smooth", pose="shock")
     K(JJ, FI + 3, "snap", loc=add(JC, fwd2(yJ1), -0.25), hn=-22, lean=-18, rarm=(60, 80), larm=(60, 80), relb=20, lelb=20, sq=0.94)
     K(JJ, FI + 9, "back", loc=add(JC, fwd2(yJ1), -0.3), hn=-6, lean=-6, sq=1.0)
     K(JJ, FI + 16, "smooth", hn=0, lean=0)
     face(JJ, "hurt", FI); face(JJ, "shock", FI + 12)
     tremble(JJ, FI + 16, FI + 30, 1.0)
-    jjhit = Vector((JC[0], JC[1], 0)) + Vector((*fwd2(yJ1), 0))*(-0.25) + fwd(yJ1)*0.4 + Vector((0, 0, 1.68))
+    jjhit = Vector((JC[0], JC[1], 0)) + Vector((*fwd2(yJ1), 0))*(-0.25) + fwd(yJ1)*0.33 + Vector((0, 0, 1.68))
     # flying cake
     p0 = Vector((s_stop[0] + 0.5, SLED_Y, 1.0))
     for f in range(FS, FI + 1):
@@ -148,8 +148,8 @@ def cake_gag(FI, girl_turn=True, pre=50, cake_show=True):
         p = p0.lerp(hit, t) + Vector((0, 0, 0.9*4*t*(1 - t)))
         key(CAKE_F, f, loc=tuple(p), rot=(R(-90*t), R(360*t), R(yJ1)))
     for f in range(FI + 1, FI + 4):
-        hp = hit.lerp(jjhit, (f - FI)/3); key(CAKE_F, f, loc=tuple(hp), rot=(R(-90), 0, R(yJ1)), scale=(1.15, 1.15, 0.7))
-    key(CAKE_F, FI + 9, loc=tuple(jjhit), rot=(R(-90), 0, R(yJ1)), scale=(1.1, 1.1, 0.8))
+        hp = hit.lerp(jjhit, (f - FI)/3); key(CAKE_F, f, loc=tuple(hp), rot=(R(-90), 0, R(yJ1)), scale=(1.0, 1.0, 0.7))
+    key(CAKE_F, FI + 9, loc=tuple(jjhit), rot=(R(-90), 0, R(yJ1)), scale=(0.95, 0.95, 0.8))
     for f in range(FI + 10, FI + 20):                  # slides down and drops off
         t = (f - FI - 10)/9
         key(CAKE_F, f, loc=tuple(jjhit + Vector((0, 0, -0.35*t - 1.0*t*t)) + fwd(yJ1)*0.12*t), rot=(R(-90 + 60*t), R(20*t), R(yJ1)), scale=1.0)
@@ -170,9 +170,9 @@ def cake_gag(FI, girl_turn=True, pre=50, cake_show=True):
 FIH = 36
 gH = cake_gag(FIH)
 SHOT("01a_hook_wide", 1, 31, (-2.9, -3.1, 1.4), (-1.0, 0.6, 1.1), (-2.7, -2.9, 1.4), (-0.9, 0.6, 1.15), lens=26)
-CU("01b_hook_cu", 32, 100, JJ, FIH + 14, dist=1.5, side=35, lens=38, push=0.16, punch=False, shake=0)
+CU("01b_hook_cu", 32, 100, JJ, FIH + 14, dist=1.6, side=20, lens=36, push=0.16, punch=False, shake=0)
 for (a, b, am) in ((FIH, FIH + 8, 0.06),): SHOTS[-1]["shake"] = [(a, b, am)]
-SHOTS[-1]["lens"] = [(32, 34), (FIH, 34), (FIH + 3, 44), (FIH + 6, 40), (FIH + 16, 40), (FIH + 19, 50), (FIH + 22, 47)]   # punch on impact + on the freeze
+SHOTS[-1]["lens"] = [(32, 31), (FIH, 31), (FIH + 3, 40), (FIH + 6, 36), (FIH + 16, 36), (FIH + 19, 45), (FIH + 22, 42)]   # punch on impact + on the freeze
 K(JJ, FIH + 30, "smooth"); HOLD(JJ, FIH + 30, 34)
 off(MK, 70)
 
@@ -425,8 +425,8 @@ show(CAKE_M, S6b + 30, FI2 - 12)
 off(JJ, S6 + 71) if False else None
 SHOT("06d_sled_ride", S6c + 30, S6c + 59, (-6.0, -1.7, 0.9), (-9.0, 0.4, 0.75), (-4.6, -1.6, 0.95), (-6.0, 0.4, 0.8), lens=26)
 SHOT("06e_cake_wide", S6c + 60, FI2 - 4, (-3.4, -3.9, 1.45), (-1.0, 0.6, 1.05), (-3.2, -3.7, 1.45), (-0.9, 0.6, 1.1), lens=26)
-CU("06f_cake_cu", FI2 - 3, FI2 + 40, JJ, FI2 + 14, dist=1.5, side=35, lens=40, push=0.12, punch=False, shake=0)
-SHOTS[-1]["shake"] = [(FI2, FI2 + 8, 0.06)]; SHOTS[-1]["lens"] = [(FI2 - 3, 36), (FI2, 36), (FI2 + 3, 46), (FI2 + 6, 42), (FI2 + 16, 42), (FI2 + 19, 52), (FI2 + 22, 48)]
+CU("06f_cake_cu", FI2 - 3, FI2 + 40, JJ, FI2 + 14, dist=1.6, side=20, lens=38, push=0.12, punch=False, shake=0)
+SHOTS[-1]["shake"] = [(FI2, FI2 + 8, 0.06)]; SHOTS[-1]["lens"] = [(FI2 - 3, 33), (FI2, 33), (FI2 + 3, 42), (FI2 + 6, 38), (FI2 + 16, 38), (FI2 + 19, 47), (FI2 + 22, 44)]
 K(JJ, FI2 + 30, "smooth"); HOLD(JJ, FI2 + 30, 30)
 F6G = FI2 + 41
 CU("06g_girl_shock", F6G, F6G + 29, GL, F6G + 8, dist=1.6, side=12, lens=36, push=0.06, punch=True, shake=0.02)
@@ -467,10 +467,11 @@ for f in range(S8u + 1, S8u + 36):
     K(MK, f, "lin", loc=(0.2, y, stair_z(y)), yaw=180)
 steps(MK, S8u + 1, S8u + 35, run=True, arms=False)
 for i in range(3):
-    lo = box("stack_lantern", (0, 0, 0), (0.34, 0.34, 0.36), LANT_M); attach(lo, MK.root, (0, -0.52, 1.05 + 0.4*i)); show(lo, S8u, S8u + 35)
-SHOT("08u_run_up", S8u, S8u + 35, (1.3, 19.2, 6.0), (0.2, 15.0, 1.9), (1.1, 19.2, 6.0), (0.2, 16.2, 2.6), lens=30)
+    if i == 2: continue
+    lo = box("stack_lantern", (0, 0, 0), (0.34, 0.34, 0.36), LANT_M); attach(lo, MK.root, (0, -0.52, 0.95 + 0.38*i)); show(lo, S8u, S8u + 35)
+SHOT("08u_run_up", S8u, S8u + 35, (0.9, 18.6, 5.4), (0.2, 15.3, 2.3), (0.8, 18.6, 5.4), (0.2, 16.5, 2.9), lens=32)
 S8 = S8u + 36
-ORDER = sorted(HEART, key=lambda o: math.atan2(o.location.x, -(o.location.z - (HILL_Z + 3.5))))
+ORDER = sorted(HEART, key=lambda o: (round(o.location.x, 2), -o.location.z))   # left-to-right sweep, follows Mikey
 HB = HEART_Y + 1.0
 for i, o in enumerate(ORDER):
     f = S8 + 4 + int(i*70/len(ORDER)); show_tree(o, f); popin(o, f)
@@ -481,7 +482,7 @@ HEART_L.data.energy = 110.0; HEART_L.data.keyframe_insert("energy", frame=S8 + 8
 K(MK, S8, "hold", loc=(-3.2, HB, HILL_Z), yaw=30, pose="reach", pitch=0, roll=0); face(MK, "effort", S8)
 MOVE(MK, S8 + 2, S8 + 74, (3.2, HB, HILL_Z), yaw=30, ease="lin", pose="reach"); steps(MK, S8 + 2, S8 + 74, run=False, arms=False)
 hammer(MK, S8 + 2, S8 + 74, period=8, arm="b", amp=25)
-SHOT("08a_build_heart", S8, S8 + 41, (-2.0, HEART_Y - 6.0, HILL_Z + 1.8), (-0.8, HEART_Y + 0.3, HILL_Z + 2.5), (-1.4, HEART_Y - 5.7, HILL_Z + 1.9), (0.3, HEART_Y + 0.3, HILL_Z + 2.6), lens=24)
+SHOT("08a_build_heart", S8, S8 + 41, (-1.2, HEART_Y - 4.4, HILL_Z + 2.0), (-1.0, HEART_Y + 0.6, HILL_Z + 2.4), (-0.2, HEART_Y - 4.4, HILL_Z + 2.0), (0.0, HEART_Y + 0.6, HILL_Z + 2.4), lens=26)
 S8b = S8 + 42
 K(MK, S8b + 33, "smooth"); MOVE(MK, S8b + 34, S8b + 44, (4.6, HEART_Y - 1.0, HILL_Z), yaw=-20); steps(MK, S8b + 34, S8b + 44, run=True)
 ACT(MK, S8b + 45, 4, pose="cheer", sq=0.85); face(MK, "joy", S8b + 45)
@@ -533,16 +534,16 @@ CU("09c_girl_shy", S9c, S9c + 41, GL, S9c + 10, dist=1.45, side=-10, lens=40, pu
 S9d = S9c + 42
 GK = (JH[0] + 0.5, JH[1] - 0.06)
 FK = S9d + 30
-K(JJ, S9d, "hold", pose="love", ra0=20, la0=20, relb=40, lelb=40, hn=6)
+K(JJ, S9d, "hold", pose="love", ra0=20, la0=20, relb=40, lelb=40, hn=6, yaw=face_yaw(JH, (-0.3, JH[1] - 2.7)) + 12)
 K(GL, S9d, "smooth", loc=(GH[0], GH[1], HILL_Z))
-MOVE(GL, S9d + 4, S9d + 22, GK, yaw=cheat(GK, JH, (-0.9, JH[1] - 2.6), 60), pose="love"); steps(GL, S9d + 4, S9d + 22, arms=False)
+MOVE(GL, S9d + 4, S9d + 22, GK, yaw=cheat(GK, JH, (-0.3, JH[1] - 2.7), 55), pose="love"); steps(GL, S9d + 4, S9d + 22, arms=False)
 K(GL, FK - 2, "smooth", lean=14, ht=12, hl=-14)
 eyes(GL, FK - 4, True); eyes(GL, FK + 10, False)
 ACT(GL, FK + 12, 5, loc=(GK[0] + 0.25, GK[1], HILL_Z), yaw=YGH, pose="hands_mouth", lean=0, antic=0.1); face(GL, "giggle", FK + 14)
 hearts(FK, (JH[0] + 0.2, JH[1] - 0.2, HILL_Z + 1.9), n=12, life=46, spread=0.7, seed=21, scale=1.3)
 sparkle(FK, (JH[0] + 0.25, JH[1], HILL_Z + 1.8), n=18, seed=22, mat=heart_m)
 face(JJ, "shock", FK + 1); ACT(JJ, FK + 1, 3, sq=1.08, antic=0.0, ease="snap")
-SHOT("09d_kiss", S9d, S9d + 59, (-1.1, JH[1] - 2.7, HILL_Z + 1.75), (-0.1, JH[1], HILL_Z + 1.66), (-0.95, JH[1] - 2.3, HILL_Z + 1.75), (-0.1, JH[1], HILL_Z + 1.68), lens=32, fstop=4)
+SHOT("09d_kiss", S9d, S9d + 59, (-0.3, JH[1] - 2.9, HILL_Z + 1.75), (-0.2, JH[1], HILL_Z + 1.66), (-0.25, JH[1] - 2.5, HILL_Z + 1.75), (-0.2, JH[1], HILL_Z + 1.68), lens=32, fstop=4)
 S9e = S9d + 60
 face(JJ, "love", S9e); K(JJ, S9e, "snap", sq=1.0)
 tremble(JJ, S9e + 2, S9e + 46, 0.9)
@@ -571,8 +572,8 @@ bob(MK, S9g + 16, END, period=10, amp=0.06)
 eyes(MK, S9g + 22, True) if False else None
 CU("09g_mikey_thumbs", S9g, S9g + 47, MK, S9g + 16, dist=1.6, side=0, lens=36, push=0.08)
 S9h = S9g + 48
-hearts(S9h, (HEADL[0], HEADL[1], HILL_Z + 0.4), n=8, life=56, spread=0.55, rise=0.45, seed=31)
-hearts(S9h + 28, (HEADL[0], HEADL[1], HILL_Z + 0.4), n=6, life=56, spread=0.55, rise=0.45, seed=32)
+hearts(S9h + 60, (HEADL[0], HEADL[1], HILL_Z + 0.6), n=8, life=56, spread=0.5, rise=0.9, seed=31)
+hearts(S9h + 90, (HEADL[0], HEADL[1], HILL_Z + 0.6), n=6, life=40, spread=0.5, rise=0.9, seed=32)
 def _dream(f):
     h, fw = head_frame(JJ, S9h + 10); k = (f - S9h)/59
     bk = Vector((fwd2(YJH)[0], fwd2(YJH)[1], 0))
