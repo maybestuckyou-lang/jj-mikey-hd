@@ -169,10 +169,10 @@ def cake_gag(FI, girl_turn=True, pre=50, cake_show=True):
 # ======================= S1 HOOK 1-100 =======================
 FIH = 36
 gH = cake_gag(FIH)
-SHOT("01a_hook_wide", 1, 31, (-2.9, -3.1, 1.4), (-1.0, 0.6, 1.1), (-2.7, -2.9, 1.4), (-0.9, 0.6, 1.15), lens=26)
-CU("01b_hook_cu", 32, 100, JJ, FIH + 14, dist=1.6, side=20, lens=36, push=0.16, punch=False, shake=0)
-for (a, b, am) in ((FIH, FIH + 8, 0.06),): SHOTS[-1]["shake"] = [(a, b, am)]
-SHOTS[-1]["lens"] = [(32, 31), (FIH, 31), (FIH + 3, 40), (FIH + 6, 36), (FIH + 16, 36), (FIH + 19, 45), (FIH + 22, 42)]   # punch on impact + on the freeze
+SHOT("01a_hook_wide", 1, FIH + 2, (-2.9, -3.1, 1.4), (-1.0, 0.6, 1.1), (-2.7, -2.9, 1.4), (-0.9, 0.6, 1.15), lens=26, shake=[(FIH, FIH + 2, 0.05)])
+CU("01b_hook_cu", FIH + 3, 100, JJ, FIH + 14, dist=1.6, side=40, lens=36, push=0.16, punch=False, shake=0)
+SHOTS[-1]["shake"] = [(FIH + 3, FIH + 10, 0.05)]
+SHOTS[-1]["lens"] = [(FIH + 3, 30), (FIH + 6, 38), (FIH + 9, 34), (FIH + 16, 34), (FIH + 19, 43), (FIH + 22, 40)]   # punch on impact + on the freeze
 K(JJ, FIH + 30, "smooth"); HOLD(JJ, FIH + 30, 34)
 off(MK, 70)
 
@@ -424,9 +424,9 @@ gC = cake_gag(FI2, pre=36, cake_show=False)
 show(CAKE_M, S6b + 30, FI2 - 12)
 off(JJ, S6 + 71) if False else None
 SHOT("06d_sled_ride", S6c + 30, S6c + 59, (-6.0, -1.7, 0.9), (-9.0, 0.4, 0.75), (-4.6, -1.6, 0.95), (-6.0, 0.4, 0.8), lens=26)
-SHOT("06e_cake_wide", S6c + 60, FI2 - 4, (-3.4, -3.9, 1.45), (-1.0, 0.6, 1.05), (-3.2, -3.7, 1.45), (-0.9, 0.6, 1.1), lens=26)
-CU("06f_cake_cu", FI2 - 3, FI2 + 40, JJ, FI2 + 14, dist=1.6, side=20, lens=38, push=0.12, punch=False, shake=0)
-SHOTS[-1]["shake"] = [(FI2, FI2 + 8, 0.06)]; SHOTS[-1]["lens"] = [(FI2 - 3, 33), (FI2, 33), (FI2 + 3, 42), (FI2 + 6, 38), (FI2 + 16, 38), (FI2 + 19, 47), (FI2 + 22, 44)]
+SHOT("06e_cake_wide", S6c + 60, FI2 + 2, (-3.4, -3.9, 1.45), (-1.0, 0.6, 1.05), (-3.2, -3.7, 1.45), (-0.9, 0.6, 1.1), lens=26, shake=[(FI2, FI2 + 2, 0.05)])
+CU("06f_cake_cu", FI2 + 3, FI2 + 40, JJ, FI2 + 14, dist=1.6, side=-40, lens=38, push=0.12, punch=False, shake=0)
+SHOTS[-1]["shake"] = [(FI2 + 3, FI2 + 10, 0.05)]; SHOTS[-1]["lens"] = [(FI2 + 3, 32), (FI2 + 6, 40), (FI2 + 9, 36), (FI2 + 16, 36), (FI2 + 19, 45), (FI2 + 22, 42)]
 K(JJ, FI2 + 30, "smooth"); HOLD(JJ, FI2 + 30, 30)
 F6G = FI2 + 41
 CU("06g_girl_shock", F6G, F6G + 29, GL, F6G + 8, dist=1.6, side=12, lens=36, push=0.06, punch=True, shake=0.02)
@@ -461,14 +461,13 @@ E7 = S7d + 35
 S8u = E7 + 1
 off(JJ, S8u); off(GL, S8u)
 def stair_z(y): return max(0.0, min(HILL_Z, (y - 14.2)/0.6*0.5))
-K(MK, S8u, "hold", loc=(0.2, 13.0, 0), yaw=180, pose="carry", pitch=0, roll=0); face(MK, "determined", S8u)
+K(MK, S8u, "hold", loc=(0.2, 13.0, 0), yaw=180, pose="idle", pitch=0, roll=0); face(MK, "determined", S8u)
 for f in range(S8u + 1, S8u + 36):
     t = (f - S8u)/35; y = 13.0 + 5.2*t
     K(MK, f, "lin", loc=(0.2, y, stair_z(y)), yaw=180)
-steps(MK, S8u + 1, S8u + 35, run=True, arms=False)
+steps(MK, S8u + 1, S8u + 35, run=True)
 for i in range(3):
-    if i == 2: continue
-    lo = box("stack_lantern", (0, 0, 0), (0.34, 0.34, 0.36), LANT_M); attach(lo, MK.root, (0, -0.52, 0.95 + 0.38*i)); show(lo, S8u, S8u + 35)
+    pass
 SHOT("08u_run_up", S8u, S8u + 35, (0.9, 18.6, 5.4), (0.2, 15.3, 2.3), (0.8, 18.6, 5.4), (0.2, 16.5, 2.9), lens=32)
 S8 = S8u + 36
 ORDER = sorted(HEART, key=lambda o: (round(o.location.x, 2), -o.location.z))   # left-to-right sweep, follows Mikey
@@ -577,7 +576,7 @@ hearts(S9h + 90, (HEADL[0], HEADL[1], HILL_Z + 0.6), n=6, life=40, spread=0.5, r
 def _dream(f):
     h, fw = head_frame(JJ, S9h + 10); k = (f - S9h)/59
     bk = Vector((fwd2(YJH)[0], fwd2(YJH)[1], 0))
-    return (tuple(h + bk*(0.55 - 0.08*k) + Vector((0, 0, 1.6 - 0.12*k))), tuple(h))
+    return (tuple(h + bk*(0.95 - 0.08*k) + Vector((0, 0, 1.5 - 0.12*k))), tuple(h))
 shot2("09h_dreamy", S9h, S9h + 59, _dream, lens=30)
 S9i = S9h + 60
 TURN(GL, S9i + 2, face_yaw((GK[0] + 0.25, GK[1]), (0.4, HEART_Y - 7.6)), n=5, pose="hands_mouth"); face(GL, "giggle", S9i + 4)
