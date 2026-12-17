@@ -149,14 +149,14 @@ def cake_gag(FI, girl_turn=True, pre=50, cake_show=True):
         key(CAKE_F, f, loc=tuple(p), rot=(R(-90*t), R(360*t), R(yJ1)))
     for f in range(FI + 1, FI + 4):
         hp = hit.lerp(jjhit, (f - FI)/3); key(CAKE_F, f, loc=tuple(hp), rot=(R(-90), 0, R(yJ1)), scale=(1.0, 1.0, 0.7))
-    key(CAKE_F, FI + 9, loc=tuple(jjhit), rot=(R(-90), 0, R(yJ1)), scale=(0.95, 0.95, 0.8))
-    for f in range(FI + 10, FI + 20):                  # slides down and drops off
-        t = (f - FI - 10)/9
+    key(CAKE_F, FI + 3, loc=tuple(jjhit), rot=(R(-90), 0, R(yJ1)), scale=(0.95, 0.95, 0.8))
+    for f in range(FI + 4, FI + 13):                   # slides down and drops off fast (QA: show the frosted face sooner)
+        t = (f - FI - 4)/8
         key(CAKE_F, f, loc=tuple(jjhit + Vector((0, 0, -0.35*t - 1.0*t*t)) + fwd(yJ1)*0.12*t), rot=(R(-90 + 60*t), R(20*t), R(yJ1)), scale=1.0)
     key(CAKE_F, FI + 44, loc=tuple(jjhit + Vector((0, 0, -1.43)) + fwd(yJ1)*0.12), rot=(R(-30), R(20), R(yJ1)))
     show(CAKE_F, FS, FI + 44)
     particles(FI, tuple(hit), n=16, up=(1.5, 3.2), spread=1.2, size=0.08, mat=crumb_m, life=20, floor=0.0, seed=FI + 9)
-    smear(FI + 10, FI + 110)
+    smear(FI + 4, FI + 110)
     # girl
     yG = cheat(GC, JC, (-3.4, -3.9), 45)
     K(GL, FI - 60, "hold", loc=(GC[0], GC[1], 0), yaw=yG, pose="love"); face(GL, "happy", FI - 60); blush(GL, FI - 60, FI - 2)
