@@ -928,7 +928,7 @@ sparkle(1400, (LT[0] - 0.6, LT[1] - 0.6, 0.6), n=18, seed=14)
 Pz(JJ, 1398, P3(JL), yJL2, **CHEER); Pz(JJ, 1404, P3(JL), yJL2, **SHOCKA, squash=0.9); face(JJ, "shock", 1404)
 Pz(JJ, 1430, P3(JL), yJL2, **SHOCKA); Pz(JJ, 1442, P3(JL), yJL2, **FACEPALM, head=(15, 0, 0)); face(JJ, "angry", 1440)
 Pz(JJ, 1488, P3(JL), yJL2, **FACEPALM, head=(15, 0, 0))
-shot("6a_lights", 1153, 1290, PK([(1153,) + front(JL, yJL, 3.0, 1.8, 50, 1.5), (1290,) + front(JL, yJL, 2.6, 1.75, 45, 1.5)]), lens=28)
+shot("6a_lights", 1153, 1290, PK([(1153,) + front(JL, yJL, 3.0, 1.8, -50, 1.5), (1290,) + front(JL, yJL, 2.6, 1.75, -45, 1.5)]), lens=28)
 shot("6b_wide", 1291, 1400, PK([(1291, (3.6, -6.6, 2.0), (4.2, -0.2, 1.0)), (1400, (3.3, -6.2, 2.0), (3.6, -0.3, 0.9))]), lens=24, shake=[(1396, 1406, 0.04)])
 shot("6c_fall", 1401, 1440, PK([(1401, (1.0, -3.6, 1.0), (2.6, -0.6, 0.4)), (1440, (1.1, -3.5, 1.05), (2.6, -0.6, 0.45))]), lens=28)
 shot("6d_facepalm", 1441, 1488, lambda f: front(JL, yJL2, 1.7, 1.3, 0, 1.6), lens=34, fstop=4)
@@ -1025,9 +1025,9 @@ for f in range(2701, 2716):
     t = ((f - 2701)/14)**2
     Pz(JJ, f, (JH[0], lerp(JH[1], LIE[1], t), HILL_Z + lerp(0, 0.4, t)), YJH, root_rot=(R(lerp(0, -90, t)), 0, R(lerp(YJH, 180, t))),
        rarm=(20 + 120*t, 30), larm=(20 + 120*t, 30), relb=20, lelb=20)
-Pz(JJ, 2716, LIE, 0, root_rot=LYING(180), rarm=(150, 40), larm=(150, 40), relb=10, lelb=10, squash=0.9)
-Pz(JJ, 2719, LIE, 0, root_rot=LYING(180), rarm=(150, 40), larm=(150, 40), relb=10, lelb=10)
-Pz(JJ, 2880, LIE, 0, root_rot=LYING(180), rarm=(150, 40), larm=(150, 40), relb=10, lelb=10)
+Pz(JJ, 2716, LIE, 0, root_rot=LYING(180), rarm=(35, 70), larm=(35, 70), relb=10, lelb=10, squash=0.9)
+Pz(JJ, 2719, LIE, 0, root_rot=LYING(180), rarm=(35, 70), larm=(35, 70), relb=10, lelb=10)
+Pz(JJ, 2880, LIE, 0, root_rot=LYING(180), rarm=(35, 70), larm=(35, 70), relb=10, lelb=10)
 puff(2716, (LIE[0], LIE[1], HILL_Z + 0.1), 1.4, seed=2716)
 face(JJ, "love", 2716); hearts(2750, (LIE[0], LIE[1] - 0.6, HILL_Z + 0.9), n=8, life=60, spread=0.4, rise=0.8, seed=31)
 hearts(2800, (LIE[0], LIE[1] - 0.6, HILL_Z + 0.9), n=8, life=60, spread=0.4, rise=0.8, seed=32)
@@ -1041,7 +1041,7 @@ shot("10b_kiss", 2591, 2650, PK([(2591, (-0.1, JH[1] - 2.7, HILL_Z + 1.75), (0.0
 shot("10c_jj_frozen", 2651, 2700, lambda f: front(JH, YJH, 1.3, 1.74, 0, 1.72, HILL_Z), lens=[(2651, 34), (2655, 44)], fstop=4, shake=[(2652, 2660, 0.02)])
 shot("10d_faint", 2701, 2740, PK([(2701, (2.2, JH[1] - 3.0, HILL_Z + 1.4), (JH[0], JH[1] + 0.4, HILL_Z + 0.8)), (2740, (2.0, JH[1] - 2.8, HILL_Z + 1.5), (JH[0], JH[1] + 0.6, HILL_Z + 0.5))]), lens=28)
 shot("10e_mikey", 2741, 2800, PK([(2741, (0.4, HEART_Y - 6.5, HILL_Z + 1.4), (1.0, MP[1], HILL_Z + 1.2)), (2800, (0.2, HEART_Y - 6.0, HILL_Z + 1.5), (0.9, MP[1], HILL_Z + 1.2))]), lens=26)
-shot("10f_dreamy", 2801, 2880, lambda f: headcam(JJ, 2830, (0.05, -0.75 + 0.12*(f - 2801)/79, 1.15 - 0.15*(f - 2801)/79)), lens=30)
+shot("10f_dreamy", 2801, 2880, lambda f: headcam(JJ, 2830, (0.03, -0.45 + 0.08*(f - 2801)/79, 1.25 - 0.12*(f - 2801)/79)), lens=30)
 
 # characters not in a scene stay off stage
 for c, rngs in ((GL, [(97, 97)]),):
