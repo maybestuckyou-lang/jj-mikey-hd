@@ -9,6 +9,7 @@ on:
       chunks: {default: "[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23]"}
       samples: {default: "8"}
       res: {default: "100"}
+      end: {default: "2880", description: "last frame (island 2160, xmas 2880)"}
 jobs:
   render:
     runs-on: ubuntu-latest
@@ -36,7 +37,7 @@ jobs:
       - run: python fetch_tex.py
       - name: render
         run: |
-          S=$(( ${{ inputs.start }} + ${{ matrix.chunk }} * ${{ inputs.size }} )); E=$(( S + ${{ inputs.size }} - 1 )); [ $E -gt 2160 ] && E=2160
+          S=$(( ${{ inputs.start }} + ${{ matrix.chunk }} * ${{ inputs.size }} )); E=$(( S + ${{ inputs.size }} - 1 )); [ $E -gt ${{ inputs.end }} ] && E=${{ inputs.end }}
           echo "S=$S" >> $GITHUB_ENV
           ./blender/blender -b -P ${{ inputs.script }} -- --frames $S $E --engine EEVEE --samples ${{ inputs.samples }} --res ${{ inputs.res }} --out $PWD/frames 2>&1 | grep -E "ANIM_TIME|Error|Traceback|SCENE_DONE" | tail -5
           ls frames | wc -l
