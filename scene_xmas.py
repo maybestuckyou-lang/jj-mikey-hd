@@ -292,7 +292,7 @@ for k in range(3):
     box("hill", (0, HILL_Y + 1 + k*0.6, (k + 1)*0.5), (16 - 3*k, 9 - 1.2*k, 1.0*(k + 1)), GROUND_M)
 box("hill_top", (0, HILL_Y + 2.0, HILL_Z - 0.75), (8.5, 7, 1.5), GROUND_M)
 for k in range(6):   # snowy steps up from the square
-    box("step", (0, HILL_Y - 4.5 + k*0.6, 0.25 + k*0.5), (2.2, 0.6, 0.5 + k*1.0), GROUND_M)
+    box("step", (0, HILL_Y - 4.5 + k*0.6, 0.25*(k + 1)), (2.2, 0.6, 0.5*(k + 1)), GROUND_M)
 HEART_CELLS = []
 _HP = ["01100110", "11111111", "11111111", "11111111", "01111110", "00111100", "00011000"]
 for r_, row in enumerate(_HP):
@@ -788,7 +788,7 @@ show_list([CAKE_H], 1, FI1 - 1)
 L1 = cake_smash(FI1, "hook", tail=96 - FI1)
 shot("1a_offer", 1, 34, PK([(1, CAM_OFFER, (0.05, 0.85, 1.45)), (34, (0.05, -3.1, 1.6), (0.05, 0.85, 1.48))]), lens=30)
 shot("1b_sled", 35, 58, PK([(35, (-3.2, -4.4, 1.3), (-1.8, 0.7, 0.7)), (58, (-2.6, -4.0, 1.35), (-0.4, 0.7, 0.8))]), lens=24, shake=[(52, 58, 0.05)])
-shot("1c_cakehead", 59, 96, lambda f: headcam(JJ, 75, (0.15 - 0.03*(f - 59)/37, -1.55 + 0.2*(f - 59)/37, -0.2), 0.15),
+shot("1c_cakehead", 59, 96, lambda f: headcam(JJ, 75, (0.15 - 0.03*(f - 59)/37, -2.1 + 0.2*(f - 59)/37, -0.05), -0.02),
      lens=[(59, 30), (68, 40), (96, 42)], fstop=5.6, shake=[(67, 80, 0.035)])
 
 # ===== S2 ESTABLISH 97-240 =====
@@ -827,7 +827,7 @@ shot("3d_jj_love", 431, 500, lambda f: front(JA, yJA, 1.45, 1.72, 5, 1.72), lens
 # Mikey rolls his eyes, smug
 Pz(MK, 501, P3(MA), yaw_to(MA, JA)); face(MK, "smug", 501); look(MK, 510, -0.3, 0)
 bounce(MK, 520, 576, P3(MA), yaw_to(MA, JA), period=8, rarm=(40, 40), larm=(40, 40), relb=80, lelb=80)
-CAM_JM = front(mid(JA, MA), 20, 3.2, 1.6, 0, 1.5)
+CAM_JM = front(mid(JA, MA), yJA, 3.2, 1.6, -15, 1.5)
 shot("3e_two", 501, 576, PK([(501,) + CAM_JM, (576, (CAM_JM[0][0] + 0.2, CAM_JM[0][1] + 0.4, 1.62), CAM_JM[1])]), lens=30)
 
 # ===== S4 IDEA 577-816 =====
@@ -842,8 +842,8 @@ face(MK, "smug", 700); bounce(MK, 720, 816, P3(MA), yMJ - 25, period=6, amp=0.08
 blinks(JJ, 577, 816, seed=5)
 CAM4 = front(mid(JA, MA), 0, 3.0, 1.65, 0, 1.55)
 shot("4a_idea", 577, 700, PK([(577,) + CAM4, (700, (CAM4[0][0], CAM4[0][1] + 0.6, 1.66), CAM4[1])]), lens=32, shake=[(620, 628, 0.02)])
-shot("4b_mikey_laugh", 701, 760, lambda f: front(MA, yMJ - 25, 1.7, 1.68, 0, 1.6), lens=34, fstop=4)
-shot("4c_jj_det", 761, 816, lambda f: front(JA, yJM + 25, 1.7, 1.7, -5, 1.68), lens=34, fstop=4)
+shot("4b_mikey_laugh", 701, 760, lambda f: front(MA, yMJ - 25, 1.6, 1.68, -30, 1.6), lens=34, fstop=4)
+shot("4c_jj_det", 761, 816, lambda f: front(JA, yJM + 25, 1.6, 1.7, 30, 1.68), lens=34, fstop=4)
 
 # ===== S5 SNOWMAN 817-1152 =====
 JS = (SNOWMAN_P[0] + 0.9, SNOWMAN_P[1] - 1.1); yJS = yaw_to(JS, SNOWMAN_P)
@@ -884,10 +884,10 @@ Pz(MK, 1121, (MSTOP[0], MSTOP[1], 0.38 + SIT_Z), 150, **SLEDP); key(SLED, 1121, 
 show_list([SLED], 1040, 1152); face(MK, "oops", 1121); Pz(MK, 1152, (MSTOP[0], MSTOP[1], 0.38 + SIT_Z), 150, **SLEDP, head=(0, 0, 10))
 key(SLED, 1152, loc=(MSTOP[0], MSTOP[1], 0), rot=(0, 0, R(150)))
 CAM5 = ((-1.4, -4.6, 1.9), (-2.2, 1.0, 1.35))
-shot("5a_build", 817, 1040, PK([(817,) + CAM5, (1040, (-1.6, -4.0, 1.85), (-2.2, 1.0, 1.4))]), lens=30)
+shot("5a_build", 817, 1040, PK([(817,) + front(JS, yJS, 3.4, 1.8, 55, 1.3), (1040,) + front(JS, yJS, 3.0, 1.75, 50, 1.35)]), lens=30)
 shot("5b_crash", 1041, 1080, PK([(1041, (2.0, -5.0, 2.0), (-1.5, 1.2, 1.0)), (1080, (1.0, -5.2, 2.0), (-3.0, 1.2, 1.0))]), lens=26, shake=[(1070, 1080, 0.06)])
 shot("5c_jj_mad", 1081, 1120, lambda f: front(JS, yJC5, 1.6, 1.7, 0, 1.68), lens=34, fstop=4)
-shot("5d_mikey_oops", 1121, 1152, lambda f: front(MSTOP, 150, 1.7, 1.1, 0, 0.95), lens=34, fstop=4)
+shot("5d_mikey_oops", 1121, 1152, lambda f: front(MSTOP, 150, 1.9, 1.35, 0, 1.2), lens=34, fstop=4)
 
 # ===== S6 LIGHTS 1153-1488 =====
 JL = (LT[0] - 1.1, LT[1] - 1.2); yJL = yaw_to(JL, LT)
@@ -928,10 +928,10 @@ sparkle(1400, (LT[0] - 0.6, LT[1] - 0.6, 0.6), n=18, seed=14)
 Pz(JJ, 1398, P3(JL), yJL2, **CHEER); Pz(JJ, 1404, P3(JL), yJL2, **SHOCKA, squash=0.9); face(JJ, "shock", 1404)
 Pz(JJ, 1430, P3(JL), yJL2, **SHOCKA); Pz(JJ, 1442, P3(JL), yJL2, **FACEPALM, head=(15, 0, 0)); face(JJ, "angry", 1440)
 Pz(JJ, 1488, P3(JL), yJL2, **FACEPALM, head=(15, 0, 0))
-shot("6a_lights", 1153, 1290, PK([(1153, (1.4, -3.0, 1.9), (LT[0] - 0.3, LT[1], 1.4)), (1290, (1.8, -2.8, 2.0), (LT[0] - 0.3, LT[1], 1.5))]), lens=28)
+shot("6a_lights", 1153, 1290, PK([(1153,) + front(JL, yJL, 3.0, 1.8, 50, 1.5), (1290,) + front(JL, yJL, 2.6, 1.75, 45, 1.5)]), lens=28)
 shot("6b_wide", 1291, 1400, PK([(1291, (3.6, -6.6, 2.0), (4.2, -0.2, 1.0)), (1400, (3.3, -6.2, 2.0), (3.6, -0.3, 0.9))]), lens=24, shake=[(1396, 1406, 0.04)])
 shot("6c_fall", 1401, 1440, PK([(1401, (1.0, -3.6, 1.0), (2.6, -0.6, 0.4)), (1440, (1.1, -3.5, 1.05), (2.6, -0.6, 0.45))]), lens=28)
-shot("6d_facepalm", 1441, 1488, lambda f: front(JL, yJL2, 1.6, 1.72, 0, 1.68), lens=34, fstop=4)
+shot("6d_facepalm", 1441, 1488, lambda f: front(JL, yJL2, 1.7, 1.3, 0, 1.6), lens=34, fstop=4)
 
 # ===== S7 CAKE 1489-1728 =====
 FI2 = 1676
@@ -943,10 +943,10 @@ Pz(GL, 1489, P3(GC), YGC, **LOVE_A); face(GL, "happy", 1489); blinks(GL, 1489, 1
 hold(MK, 1489, 1630, (14, 1.2, 0))
 L2 = cake_smash(FI2, "s7", tail=1728 - FI2)
 y7 = yaw_to(J7a, JC)
-shot("7a_carry", 1489, 1560, lambda f: front((lerp(J7a[0], JC[0], (f - 1489)/141), lerp(J7a[1], JC[1], (f - 1489)/141)), y7, 2.0, 1.55, 0, 1.4), lens=30)
+shot("7a_carry", 1489, 1560, lambda f: front((lerp(J7a[0], JC[0], (f - 1489)/141), lerp(J7a[1], JC[1], (f - 1489)/141)), y7, 2.5, 1.65, 0, 1.55), lens=30)
 shot("7b_offer", 1561, 1640, PK([(1561, (0.9, -2.9, 1.5), (0.0, 0.85, 1.45)), (1640, (0.6, -2.6, 1.55), (0.0, 0.85, 1.48))]), lens=30)
 shot("7c_sled", 1641, 1679, PK([(1641, (-4.2, -3.8, 1.2), (-2.0, 0.7, 0.7)), (1679, (-3.6, -3.4, 1.25), (-0.5, 0.7, 0.8))]), lens=24, shake=[(1676, 1682, 0.05)])
-shot("7d_cakehead", 1680, 1728, lambda f: headcam(JJ, 1700, (-0.25 + 0.05*(f - 1680)/48, -1.5 + 0.2*(f - 1680)/48, -0.15), 0.15),
+shot("7d_cakehead", 1680, 1728, lambda f: headcam(JJ, 1700, (-0.25 + 0.05*(f - 1680)/48, -2.05 + 0.2*(f - 1680)/48, -0.05), -0.02),
      lens=[(1680, 32), (1688, 40)], fstop=5.6, shake=[(1691, 1702, 0.03)])
 
 # ===== S8 LOW POINT 1729-2112 =====
@@ -961,7 +961,7 @@ face(MK, "determined", 2050); Pz(MK, 2041, P3(MW), yMW); Pz(MK, 2050, P3(MW), yM
 Pz(MK, 2064, P3(MW), yMW, **FISTS); walk(MK, 2072, 2112, MW, (0.0, 2.0), period=10, amp=45, step=1)
 hold(GL, 1729, 2112, (20, 20, 0))
 shot("8a_lonely", 1729, 1820, PK([(1729, (12.5, -10.5, 7.0), (JB[0], JB[1], 0.8)), (1820, (11.0, -9.0, 6.0), (JB[0], JB[1], 0.8))]), lens=30)
-shot("8b_cry", 1821, 1940, PK([(1821,) + front(JB, 0, 1.6, 1.15, 8, 1.1, 0.0), (1940,) + front(JB, 0, 1.35, 1.12, 8, 1.1, 0.0)]), lens=36, fstop=4)
+shot("8b_cry", 1821, 1940, PK([(1821,) + front(JB, 0, 1.7, 1.1, 8, 1.35, 0.0), (1940,) + front(JB, 0, 1.45, 1.1, 8, 1.35, 0.0)]), lens=36, fstop=4)
 shot("8c_mikey_guilt", 1941, 2040, lambda f: front(MW, yMW, 1.7, 1.7, 0, 1.65), lens=34, fstop=4)
 shot("8d_mikey_go", 2041, 2112, PK([(2041,) + front(MW, yMW, 2.4, 1.6, 20, 1.4), (2112, (MW[0] + 1.0, MW[1] - 3.0, 1.9), (1.0, 0.0, 1.0))]), lens=28)
 
@@ -977,12 +977,13 @@ for f in range(2113, 2250, 10):
 Pz(MK, 2252, (2.4, HEART_Y - 1.4, HILL_Z), 0, **CHEER); face(MK, "joy", 2236)
 shot("9a_heart_build", 2113, 2250, PK([(2113, (0.0, HEART_Y - 9.0, HILL_Z + 2.4), (0.0, HEART_Y, HILL_Z + 2.0)), (2250, (0.0, HEART_Y - 7.5, HILL_Z + 2.2), (0.0, HEART_Y, HILL_Z + 2.0))]), lens=28)
 # Mikey asks the girl to come
-M9 = (GT[0] - 1.5, GT[1] - 1.1); yM9 = yaw_to(M9, GT); yG9 = yaw_to(GT, M9)
+M9 = (GT[0] - 1.5, GT[1] - 1.1); CAM9 = front(mid(M9, GT), yaw_to(mid(M9, GT), (-1, -5)), 3.0, 1.6, 0, 1.5)
+yM9 = yaw_to(M9, (lerp(GT[0], CAM9[0][0], 0.45), lerp(GT[1], CAM9[0][1], 0.45))); yG9 = yaw_to(GT, (lerp(M9[0], CAM9[0][0], 0.45), lerp(M9[1], CAM9[0][1], 0.45)))
 hold(MK, 2253, 2290, P3(M9), yM9, rarm=(120, -10), relb=20); Pz(MK, 2300, P3(M9), yaw_to(M9, (0, HILL_Y)), **POINT); Pz(MK, 2330, P3(M9), yaw_to(M9, (0, HILL_Y)), **POINT)
 face(MK, "happy", 2253)
 Pz(GL, 2253, P3(GT), yG9); Pz(GL, 2300, P3(GT), yG9, **LOVE_A, head=(10, 0, 0)); Pz(GL, 2312, P3(GT), yG9, **LOVE_A, head=(-6, 0, 0)); Pz(GL, 2330, P3(GT), yG9, **LOVE_A)
 face(GL, "neutral", 2253); face(GL, "giggle", 2300); blush(GL, 2300, 2330); blinks(GL, 2253, 2330, seed=13)
-shot("9b_ask", 2251, 2330, lambda f: front(mid(M9, GT), yaw_to(mid(M9, GT), (-1, -5)), 3.0, 1.6, 0, 1.5), lens=30)
+shot("9b_ask", 2251, 2330, lambda f: CAM9, lens=30)
 # Mikey pulls JJ off the bench
 M10 = (JB[0] - 0.9, JB[1] - 0.6)
 hold(JJ, 2331, 2370, (JB[0], JB[1], 0.56 + SIT_Z), 0, **SITP, head=(18, 0, 0)); face(JJ, "sad", 2331)
@@ -1036,7 +1037,7 @@ Pz(MK, 2741, (MP[0] + 1.5, MP[1] + 1.0, HILL_Z - 1.6), yaw_to(MP, CAMH)); Pz(MK,
 Pz(MK, 2758, (MP[0], MP[1], HILL_Z), yaw_to(MP, CAMH), **CHEER, squash=0.9); bounce(MK, 2760, 2880, (MP[0], MP[1], HILL_Z), yaw_to(MP, CAMH), period=10, amp=0.06, **CHEER)
 face(MK, "joy", 2741)
 shot("10a_two", 2497, 2590, PK([(2497, CAMH, (0.0, JH[1], HILL_Z + 1.55)), (2590, (0.0, HEART_Y - 5.0, HILL_Z + 1.65), (0.0, JH[1], HILL_Z + 1.6))]), lens=30)
-shot("10b_kiss", 2591, 2650, PK([(2591, (0.6, JH[1] - 2.6, HILL_Z + 1.75), (0.0, JH[1], HILL_Z + 1.68)), (2650, (0.4, JH[1] - 2.0, HILL_Z + 1.75), (-0.1, JH[1], HILL_Z + 1.7))]), lens=34, fstop=4)
+shot("10b_kiss", 2591, 2650, PK([(2591, (-0.1, JH[1] - 2.7, HILL_Z + 1.75), (0.0, JH[1], HILL_Z + 1.68)), (2650, (-0.15, JH[1] - 2.1, HILL_Z + 1.75), (-0.1, JH[1], HILL_Z + 1.7))]), lens=34, fstop=4)
 shot("10c_jj_frozen", 2651, 2700, lambda f: front(JH, YJH, 1.3, 1.74, 0, 1.72, HILL_Z), lens=[(2651, 34), (2655, 44)], fstop=4, shake=[(2652, 2660, 0.02)])
 shot("10d_faint", 2701, 2740, PK([(2701, (2.2, JH[1] - 3.0, HILL_Z + 1.4), (JH[0], JH[1] + 0.4, HILL_Z + 0.8)), (2740, (2.0, JH[1] - 2.8, HILL_Z + 1.5), (JH[0], JH[1] + 0.6, HILL_Z + 0.5))]), lens=28)
 shot("10e_mikey", 2741, 2800, PK([(2741, (0.4, HEART_Y - 6.5, HILL_Z + 1.4), (1.0, MP[1], HILL_Z + 1.2)), (2800, (0.2, HEART_Y - 6.0, HILL_Z + 1.5), (0.9, MP[1], HILL_Z + 1.2))]), lens=26)
