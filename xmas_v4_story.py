@@ -744,10 +744,10 @@ _snm = flat_mat("snowclump", srgb("ffffff"), emit=0.25)
 SNOW_SH = box("snowclump_fall", (0, 0, 0), (0.62, 0.62, 0.22), SNOW_TX)
 for o_ in (SNOWHAT, SNOW_SH):
     o_.data.materials[0] = SNOW_TX
-    for (sx, sy, sz, dx, dy, dz) in ((0.4, 0.42, 0.2, 0.05, -0.02, 0.24), (0.22, 0.24, 0.14, -0.08, 0.04, 0.38), (0.2, 0.18, 0.16, 0.27, -0.1, -0.06), (0.18, 0.2, 0.14, -0.28, 0.06, -0.1)):
+    for (sx, sy, sz, dx, dy, dz) in ((0.36, 0.38, 0.1, 0.04, -0.02, 0.1), (0.2, 0.14, 0.18, 0.27, -0.2, -0.14), (0.14, 0.16, 0.22, -0.28, -0.16, -0.16), (0.3, 0.12, 0.1, 0.02, -0.29, -0.1), (0.16, 0.16, 0.12, 0.22, 0.24, -0.1)):
         box("clump_lump", (0, 0, 0), (sx, sy*0.9, sz*0.8), SNOW_TX, o_).location = (dx, dy, dz)
 show_tree(SNOW_SH, FSN - 6, FSN - 1); show_tree(SNOWHAT, FSN, END)
-key(SNOWHAT, FSN, scale=(1.5, 1.5, 0.55)); key(SNOWHAT, FSN + 2, scale=(1.05, 1.05, 1.2)); key(SNOWHAT, FSN + 4, scale=(1.15, 1.15, 1.0))
+key(SNOWHAT, FSN, scale=(1.5, 1.5, 0.55)); key(SNOWHAT, FSN + 2, scale=(1.05, 1.05, 1.2)); key(SNOWHAT, FSN + 4, scale=(1.0, 1.0, 1.0))
 ACT(MK, FSN, 3, sq=0.8, antic=0.0, ease="snap", rarm=(10, 8), relb=12, larm=(4, 6), lelb=12); K(MK, FSN + 6, "back", sq=1.0)
 face(MK, "oops", FSN + 2)
 puff(FSN, (MPk[0], MPk[1] - 0.1, HILL_Z + 2.1), 0.9, seed=FSN)

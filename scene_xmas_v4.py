@@ -454,7 +454,7 @@ BUMP = box("bump", (0, 0, 0), (1.4, 0.9, 0.32), flat_mat("bumpsnow", srgb("f2f6f
 TABLE = tbox("cake_table", (0, 0, 0), (0.85, 0.85, 0.85), "spruce_planks.png")
 CAKE_T = cake_obj("cake_table_c")
 CAKE_M = cake_obj("cake_mikey")
-SNOWHAT = box("snow_on_girl", (0, 0, 0), (0.56, 0.56, 0.18), blockmat("snow.png", os.path.join(T, "snow.png")))
+SNOWHAT = box("snow_on_girl", (0, 0, 0), (0.66, 0.66, 0.13), blockmat("snow.png", os.path.join(T, "snow.png")))
 # lights gag: giant extra string (big bulbs) on the small tree, plug block, falling garland
 BIGB_M = {c: flat_mat("bigb" + c, srgb(c), emit=6.0) for c in BULB_COL}
 GARL_TREE = []
@@ -754,8 +754,8 @@ def head_attach(c, ob, center_w):
     _p.hide_render = True; ob.parent = _p.parent; ob.matrix_parent_inverse = Matrix.Identity(4); ob.location = (0, 0, 0)
     return ob
 head_attach(GL, PILE, (0, 0, 1.995))          # v3: snowman pile lands on the girl's head
-head_attach(MK, SNOWHAT, (0, 0, 2.11))        # v3: button gag - snow clump on Mikey's head
-SNOWHAT.scale = (1.15, 1.15, 1.0)
+head_attach(MK, SNOWHAT, (0, 0, 2.03))        # v3: button gag - snow clump on Mikey's head
+SNOWHAT.scale = (1.0, 1.0, 1.0)
 
 # ---- v3: the girl's look (matches thumbnail v5): lashes + eyeliner wings, eyeshadow, red lips (rig mouth colour),
 #      permanent soft blush, long wavy pink hair falling over the shoulders, side bangs (skin), red bow ----
