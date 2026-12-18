@@ -328,7 +328,7 @@ K(JJ, 357, "hold", loc=J4, yaw=yJ4, pose="reach", ra0=55, la0=55, ra1=-8, la1=-8
 hammer(JJ, 357, 390, period=8, arm="b", amp=24)
 ACT(JJ, 394, 5, pose="hips", hn=0, sq=0.9); face(JJ, "joy", 396); bob(JJ, 400, 414, period=7, amp=0.05)
 off(MK, 357)
-SHOT("04a_build", 357, 414, CAM4a, (-3.35, -1.25, 1.2), (CAM4a[0] + 0.15, CAM4a[1] + 0.25, 1.6), (-3.35, -1.25, 1.25), lens=30)
+SHOT("04a_build", 357, 414, CAM4a, (-3.45, -1.6, 1.35), (CAM4a[0] + 0.15, CAM4a[1] + 0.25, 1.65), (-3.45, -1.6, 1.4), lens=30)
 # 4b Mikey runs in: "I'll take it to her!" (thumbs up to JJ), grabs the rope
 MR0 = add(SM0, DV, 2.0)
 CAM4b = (0.2, -2.6, 1.5)
@@ -339,7 +339,7 @@ ACT(MK, 434, 5, pose="thumbs", sq=0.9); face(MK, "joy", 434)
 TURN(JJ, 418, cheat(J4, MR0, CAM4b, 30), n=4, pose="idle"); face(JJ, "neutral", 420)
 ACT(JJ, 438, 5, pose="shock"); face(JJ, "shock", 440)
 TURN(MK, 444, YD, n=4, pose="pull")
-SHOT("04b_mikey_takes", 415, 450, CAM4b, (-2.6, -0.8, 1.25), (0.05, -2.4, 1.5), (-2.6, -0.8, 1.3), lens=30)
+SHOT("04b_mikey_takes", 415, 450, CAM4b, (-2.8, -1.25, 1.3), (0.05, -2.45, 1.5), (-2.75, -1.2, 1.35), lens=26)
 # 4c pull: Mikey sprints toward the girl, hops the rock, the sled slams into it, the snowman BURSTS
 FH = 476
 M_hit = add(SM0, DV, 4.725)
@@ -396,7 +396,7 @@ show_tree(PILE, FL, 576); key(PILE, FL - 1, scale=(1.4, 1.4, 0.5)); key(PILE, FL
 # girl: decorating (looks at the tree), turns at the noise, sees it coming, SPLAT, annoyed
 TURN(GL, FH - 2, face_yaw(GT, s0w), n=4, pose="idle"); face(GL, "neutral", FH); face(GL, "surprised", FH + 6)
 ACT(GL, FL - 1, 4, pose="shock", sq=0.86, antic=0.0, hn=10); face(GL, "shock", FL + 1)
-K(GL, FL + 8, "smooth", pose="hips", hn=4); face(GL, "annoyed", FL + 9)
+TURN(GL, FL + 7, face_yaw(GT, J4), n=5, pose="hips", hn=4); face(GL, "annoyed", FL + 9)    # glares at JJ (his idea)
 tremble(GL, FL + 4, FL + 18, 1.0)
 SHOT("04c_pull_crash", 451, FH + 6, (0.6, -4.6, 1.8), (-2.6, -0.2, 1.0), (0.7, -4.4, 1.8), (-0.3, 1.0, 1.1), lens=24, shake=[(FH, FH + 6, 0.05)])
 CU("04d_girl_snow", FH + 7, FH + 40, GL, FH + 4, dist=2.0, side=60, up=0.05, lens=30, push=0.08, punch=True, shake=0.05, fstop=None, tz=0.15)
@@ -542,7 +542,7 @@ SHOTS[-1]["shake"] = [(FI2 + 3, FI2 + 10, 0.05)]; SHOTS[-1]["lens"] = [(FI2 + 3,
 K(JJ, FI2 + 30, "smooth"); HOLD(JJ, FI2 + 30, 30)
 F6G = FI2 + 41
 face(GL, "shock", F6G); face(GL, "annoyed", F6G + 14)
-CU("06g_girl_shock", F6G, F6G + 29, GL, F6G + 8, dist=1.6, side=70, lens=36, push=0.06, punch=True, shake=0.02)
+CU("06g_girl_shock", F6G, F6G + 29, GL, F6G + 8, dist=1.35, side=32, lens=36, push=0.06, punch=True, shake=0.02, fstop=2.2)   # over JJ's shoulder
 F6L = F6G + 30
 TURN(GL, F6L + 2, face_yaw(GC, (2.9, -1.6)), n=5, pose="idle", hn=10); face(GL, "sad", F6L + 3)
 MOVE(GL, F6L + 9, F6L + 36, (2.9, -1.6), yaw=face_yaw(GC, (2.9, -1.6))); steps(GL, F6L + 9, F6L + 36)
@@ -729,7 +729,7 @@ S9h = S9g + 48
 hearts(S9h + 2, (HEADL[0] + 0.15, HEADL[1] - 0.1, HILL_Z + 0.95), n=7, life=40, spread=0.45, rise=0.7, seed=31, scale=0.8)
 def _dream(f):
     h, fw = head_frame(JJ, S9h + 10); k = (f - S9h)/29
-    return (tuple(h + Vector((0.3, -1.75 + 0.2*k, 0.5))), tuple(h + Vector((0.05, 0, 0.12))))
+    return (tuple(h + Vector((0.55, -2.2 + 0.25*k, 0.95))), tuple(h + Vector((0.35, 0, 0.25))))
 shot2("09h_dreamy", S9h, S9h + 29, _dream, lens=32)
 S9h2 = S9h + 30
 TURN(MK, S9h2 - 2, face_yaw(MPk, HEADL) + 30, n=3, pose="idle"); face(MK, "joy", S9h2)
@@ -753,7 +753,7 @@ ACT(MK, FSN, 3, sq=0.8, antic=0.0, ease="snap", rarm=(10, 8), relb=12, larm=(4, 
 face(MK, "oops", FSN + 2)
 puff(FSN, (MPk[0], MPk[1] - 0.1, HILL_Z + 2.1), 0.9, seed=FSN)
 blink(MK, FSN + 14); blink(MK, FSN + 22)
-CU("09j_button", S9j, END, MK, S9j + 4, dist=1.75, side=0, lens=32, push=0.05, punch=False, shake=0, tz=0.2)
+CU("09j_button", S9j, END, MK, S9j + 4, dist=2.0, side=0, lens=32, push=0.04, punch=False, shake=0, tz=0.28)
 SHOTS[-1]["shake"] = [(FSN, FSN + 6, 0.04)]
 E9 = END
 print("STORY_END", S9j, "END", END)
