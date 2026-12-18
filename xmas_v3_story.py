@@ -328,7 +328,7 @@ K(JJ, 357, "hold", loc=J4, yaw=yJ4, pose="reach", ra0=55, la0=55, ra1=-8, la1=-8
 hammer(JJ, 357, 390, period=8, arm="b", amp=24)
 ACT(JJ, 394, 5, pose="hips", hn=0, sq=0.9); face(JJ, "joy", 396); bob(JJ, 400, 414, period=7, amp=0.05)
 off(MK, 357)
-SHOT("04a_build", 357, 414, CAM4a, (-3.45, -1.6, 1.35), (CAM4a[0] + 0.15, CAM4a[1] + 0.25, 1.65), (-3.45, -1.6, 1.4), lens=30)
+SHOT("04a_build", 357, 414, CAM4a, (-3.45, -1.6, 1.6), (CAM4a[0] + 0.15, CAM4a[1] + 0.25, 1.75), (-3.45, -1.6, 1.62), lens=28)   # headroom for the caption
 # 4b Mikey runs in: "I'll take it to her!" (thumbs up to JJ), grabs the rope
 MR0 = add(SM0, DV, 2.0)
 CAM4b = (0.2, -2.6, 1.5)
@@ -517,7 +517,7 @@ CAKE_T.location = (TB[0], TB[1], 0.85 + 0.15); show(CAKE_T, S6 + 6, S6 + 77)
 K(JJ, S6 + 12, "snap", pose="scratch", lean=0); face(JJ, "shy", S6 + 12)
 TURN(JJ, S6 + 22, face_yaw(JT, JC), n=4, pose="idle")
 MOVE(JJ, S6 + 26, S6 + 70, JC); steps(JJ, S6 + 26, S6 + 70)
-SHOT("06a_cake_table", S6, S6 + 47, CAM6, (-4.0, -1.75, 1.15), (CAM6[0] + 0.15, CAM6[1] - 0.1, 1.6), (-3.8, -1.75, 1.2), lens=28)
+SHOT("06a_cake_table", S6, S6 + 47, (CAM6[0], CAM6[1], 1.75), (-4.0, -1.75, 1.45), (CAM6[0] + 0.15, CAM6[1] - 0.1, 1.75), (-3.8, -1.75, 1.5), lens=26)   # headroom for the caption
 S6b = S6 + 48
 MT = (TB[0] - 0.8, TB[1] - 0.5)
 K(MK, S6b, "hold", loc=(-7.5, -3.0, 0), yaw=face_yaw((-7.5, -3.0), MT), pose="idle", pitch=0, roll=0); face(MK, "happy", S6b)
