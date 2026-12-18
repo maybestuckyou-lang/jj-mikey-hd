@@ -344,7 +344,7 @@ for (hx, hz) in HEART_CELLS:
     HEART.append(o); HEART_TOP[o.name] = (hx*HSP, HEART_Y, top + 0.15)
     ph = top - HILL_Z
     if ph > 0.05:
-        po = box("post_h", (hx*HSP, HEART_Y + 0.0, HILL_Z + ph/2 - 0.01), (0.09, 0.09, ph), POST_M); POSTS.append(po)
+        po = box("post_h", (hx*HSP, HEART_Y + 0.0, HILL_Z + ph/2 - 0.01), (0.065, 0.065, ph), POST_M); POSTS.append(po)
 HEART_C = (0.0, HEART_Y, HILL_Z + HZ0 + 4*HSP)
 HEART_L = plight((0, HEART_Y - 1.2, HILL_Z + 1.9), 90, "ffb060", 1.5)
 
@@ -712,7 +712,7 @@ EXPR.update({
 })
 JJ = Char("JJ", os.path.join(A, "jj_skin_noeyes.png"), iris=srgb("2f9fe0"), sclera=srgb("f4f4ff"), eye_h=2.0, eye_dy=0.5, brow="3b2119", pup=(0.8, 0.62), lipb=(0.55, 0.6), mouth=srgb("6b3a2e"))
 MK = Char("Mikey", os.path.join(A, "mikey_skin_noface.png"), iris=srgb("101010"), sclera=srgb("ffffff"), eye_h=1.0, eye_dy=0.0, mouth=srgb("3a0d08"), brow="1f5a12", pup=(0.75, 0.75), lipb=(0.9, 1.0))
-GL = Char("Girl", os.path.join(A, "girl_skin_v3.png"), iris=srgb("8a4fe0"), sclera=srgb("ffffff"), eye_h=2.0, eye_dy=0.5, brow="c24a86", pup=(0.85, 0.66), lipb=(0.62, 0.72), mouth=srgb("d4102c"), brow_dz=0.022, brow_w=0.11)
+GL = Char("Girl", os.path.join(A, "girl_skin_v3.png"), iris=srgb("8a4fe0"), sclera=srgb("ffffff"), eye_h=2.0, eye_dy=0.5, brow="c24a86", pup=(0.85, 0.66), lipb=(0.8, 0.9), mouth=srgb("d4102c"), brow_dz=0.022, brow_w=0.11)
 CHARS = (JJ, MK, GL)
 blm = flat_mat("blush", srgb("ff6f8f"), emit=0.6)
 for c in CHARS:
@@ -780,10 +780,11 @@ if not MOCK:
             GL_HAIR.append(GL._headbox(f"gl_hlock{s_}{k}", (sg*(0.29 + (0.02 if k % 2 else 0.0)), -0.15, z), (0.11, 0.06, 0.105), HP[(k + (1 if sg > 0 else 0)) % 3]))
     # red bow on the left side of the head (thumbnail)
     bow_m = flat_mat("gl_bow", srgb("e0182d"), rough=0.6); bowd_m = flat_mat("gl_bowd", srgb("a50f20"))
+    BX, BY, BZ = 0.235, -0.14, 1.9                      # v3b: big readable bow on the upper side of her head (thumbnail)
     for sg in (-1, 1):
-        lp = GL._headbox(f"gl_bowl{sg}", (0.17 + sg*0.07, -0.12, 1.92), (0.1, 0.06, 0.085), bow_m); lp.rotation_euler = (0, R(sg*-22), 0)
-        tl_ = GL._headbox(f"gl_bowt{sg}", (0.17 + sg*0.04, -0.12, 1.85), (0.035, 0.05, 0.07), bowd_m); tl_.rotation_euler = (0, R(sg*-15), 0)
-    GL._headbox("gl_bowk", (0.17, -0.125, 1.92), (0.045, 0.07, 0.05), bowd_m)
+        lp = GL._headbox(f"gl_bowl{sg}", (BX + sg*0.075, BY, BZ + 0.01), (0.12, 0.07, 0.11), bow_m); lp.rotation_euler = (0, R(sg*-20), 0)
+        tl_ = GL._headbox(f"gl_bowt{sg}", (BX + sg*0.035, BY, BZ - 0.085), (0.04, 0.06, 0.09), bowd_m); tl_.rotation_euler = (0, R(sg*-18), 0)
+    GL._headbox("gl_bowk", (BX, BY - 0.006, BZ), (0.05, 0.08, 0.06), bowd_m)
 # lipstick print on JJ's near (left) cheek after the kiss
 LIPMARK = []
 if not MOCK:
