@@ -58,7 +58,7 @@ jobs:
       - name: track
         run: |
           mkdir -p out
-          ./blender/blender -b -P ${{ inputs.script }} -- --track $PWD/out/track.json 2>&1 | tee out/track_log.txt | grep -E "TRACK_DONE|Error|Traceback|line [0-9]" | head -40
+          ./blender/blender -b -P ${{ inputs.script }} -- --track $PWD/out/track.json --camchk 2 2>&1 | tee out/track_log.txt | grep -E "TRACK_DONE|CAMCHK|Error|Traceback|line [0-9]" | head -120
       - uses: actions/upload-artifact@v4
         if: always()
         with: {name: track, path: out/, retention-days: 5}
